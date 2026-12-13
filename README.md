@@ -1,6 +1,6 @@
 # Lodestone
 
-**Native Linux & SteamOS Mod Organizer, Binary TES4 Conflict Synthesizer, Pre-Flight Mod Verifier, and Crash Doctor for Skyrim Special Edition (and Oblivion) under Proton.**
+**Native Linux & SteamOS Mod Organizer, Binary TES4 Conflict Synthesizer, Pre-Flight Mod Verifier, and Crash Doctor for Skyrim Special Edition (plus experimental TES IV: Oblivion support) under Proton.**
 
 Lodestone replaces Windows-only `usvfs.dll` mod managers natively on Linux with zero Wine DLL injection—combining direct `Data/` & `Plugins.txt` management, a 10-point archive pre-flight verifier, a binary TES4 record conflict synthesizer, and an integrated SKSE crash logger.
 
@@ -29,7 +29,7 @@ Lodestone replaces Windows-only `usvfs.dll` mod managers natively on Linux with 
 
 - **OS:** Linux (`x86_64`) or SteamOS / Steam Deck
 - **Runtime:** GTK 3 (`libgtk-3`), WebKit2GTK (optional, for the embedded HUD; falls back to native GTK3 widgets otherwise), `7z` / `p7zip` for `.7z`/`.rar` extraction
-- **Game:** Steam + Proton installation of *Skyrim Special Edition* (AppID `489830`) or *Oblivion*
+- **Game:** Steam + Proton installation of *Skyrim Special Edition* (AppID `489830`), or *TES IV: Oblivion* (experimental)
 - **Build from source:** Rust (`cargo`), `clang` / `gcc`, and `x86_64-w64-mingw32-gcc` (only needed if recompiling `crashlogger/LodestoneCrashLogger.dll`)
 
 ---
