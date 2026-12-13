@@ -1,0 +1,64 @@
+{
+  "$schema": "https://www.krakend.io/schema/v2.6/krakend.json",
+  "version": 3,
+  "name": "Ostryx Lodestone API Gateway",
+  "port": 8000,
+  "timeout": "3000ms",
+  "cache_ttl": "0s",
+  "extra_config": {
+    "telemetry/logging": {
+      "level": "INFO",
+      "prefix": "[OSTRYX-GATEWAY]",
+      "syslog": false,
+      "stdout": true
+    },
+    "security/cors": {
+      "allow_origins": ["*"],
+      "allow_methods": ["POST", "GET", "OPTIONS"],
+      "allow_headers": ["Origin", "Authorization", "Content-Type", "Paddle-Signature"]
+    }
+  },
+  "endpoints": [
+    {
+      "endpoint": "/webhooks/paddle",
+      "method": "POST",
+      "output_encoding": "no-op",
+      "input_headers": ["Content-Type", "Paddle-Signature", "User-Agent"],
+      "backend": [
+        {
+          "url_pattern": "/webhooks/paddle",
+          "method": "POST",
+          "encoding": "no-op",
+          "host": ["http://127.0.0.1:8085"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/v1/activate",
+      "method": "POST",
+      "output_encoding": "json",
+      "input_headers": ["Content-Type", "User-Agent"],
+      "backend": [
+        {
+          "url_pattern": "/api/v1/activate",
+          "method": "POST",
+          "encoding": "json",
+          "host": ["http://127.0.0.1:8085"]
+        }
+      ]
+    },
+    {
+      "endpoint": "/health",
+      "method": "GET",
+      "output_encoding": "json",
+      "backend": [
+        {
+          "url_pattern": "/health",
+          "method": "GET",
+          "encoding": "json",
+          "host": ["http://127.0.0.1:8085"]
+        }
+      ]
+    }
+  ]
+}

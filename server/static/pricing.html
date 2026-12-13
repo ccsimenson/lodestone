@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ostryx Lodestone — Pro Licensing & Pricing</title>
+  <!-- Paddle.js v2 CDN -->
+  <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(22, 31, 50, 0.7);
+      --card-border: rgba(99, 102, 241, 0.25);
+      --accent-blue: #38bdf8;
+      --accent-purple: #818cf8;
+      --accent-green: #34d399;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--bg) 75%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent-blue);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent-blue) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      max-width: 650px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Sandbox Testing Callout */
+    .test-box {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 35px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+    }
+
+    .test-box-title {
+      color: #fbbf24;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .test-box-details {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      font-family: monospace;
+    }
+
+    .test-chip {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    /* Pricing Grid */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 28px;
+      margin-bottom: 40px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 36px 30px;
+      backdrop-filter: blur(12px);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(99, 102, 241, 0.5);
+    }
+
+    .card.popular {
+      background: linear-gradient(180deg, rgba(30, 27, 75, 0.85) 0%, rgba(15, 23, 42, 0.85) 100%);
+      border: 2px solid var(--accent-blue);
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.2);
+    }
+
+    .popular-tag {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 4px 14px;
+      border-radius: 9999px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .card-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .card-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      min-height: 48px;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .price-box {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .price-amount {
+      font-size: 3rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .price-currency {
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    .features-list {
+      list-style: none;
+      margin-bottom: 32px;
+      flex-grow: 1;
+    }
+
+    .features-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+    }
+
+    .features-list li .check {
+      color: var(--accent-green);
+      font-weight: 800;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Configuration Panel (collapsible) */
+    .config-panel {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-top: 30px;
+      font-size: 0.85rem;
+    }
+
+    .config-header {
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .config-content {
+      margin-top: 15px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .config-field label {
+      display: block;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+
+    .config-field input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: #fff;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+
+    /* Status Banner */
+    #status-toast {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1e293b;
+      border: 1px solid var(--accent-blue);
+      padding: 16px 22px;
+      border-radius: 12px;
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="badge">Paddle Sandbox Architecture</div>
+      <h1>Ostryx Lodestone Licensing</h1>
+      <p class="subtitle">
+        Sovereign native Creation Engine tooling. Seamlessly unlock Pro modules with localized pricing and node-locked cryptographic fulfillment.
+      </p>
+    </header>
+
+    <!-- Sandbox Test Payment Banner -->
+    <div class="test-box">
+      <div>
+        <div class="test-box-title">
+          <span>🧪</span> PADDLE SANDBOX TEST CREDENTIALS
+        </div>
+        <div style="font-size: 0.82rem; color: #cbd5e1; margin-top: 4px;">
+          Use these test details during checkout to simulate a real transaction.
+        </div>
+      </div>
+      <div class="test-box-details">
+        <div class="test-chip">Card: <strong>4242 4242 4242 4242</strong></div>
+        <div class="test-chip">Exp: <strong>12/29</strong></div>
+        <div class="test-chip">CVV: <strong>100</strong></div>
+      </div>
+    </div>
+
+    <!-- Pricing Grid -->
+    <div class="pricing-grid">
+      <!-- Community Edition -->
+      <div class="card">
+        <div class="card-title">Community</div>
+        <div class="card-desc">Free & Open-Source sovereign mod manager for Linux & Steam Deck.</div>
+        <div class="price-box">
+          <div class="price-amount">$0</div>
+          <div class="price-currency">/ Free Forever</div>
+        </div>
+        <ul class="features-list">
+          <li><span class="check">✓</span> High-Performance DAG Load Order Solver</li>
+          <li><span class="check">✓</span> Native GTK3 Desktop UI</li>
+          <li><span class="check">✓</span> Binary ESP/ESM Parsing Engine</li>
+          <li><span class="check">✓</span> Bethesda.net / LoversLab Verifiers</li>
+          <li><span class="check">✓</span> Local Mod Conflict Inspection</li>
+        </ul>
+        <button class="btn btn-secondary" onclick="alert('You are already running the Community Edition!')">Current Edition</button>
+      </div>
+
+      <!-- Pro Lifetime (Paddle Checkout) -->
+      <div class="card popular">
+        <div class="popular-tag">Most Popular</div>
+        <div class="card-title">Pro Lifetime</div>
+        <div class="card-desc">Full sovereign automation suite, binary auto-patcher, and crash doctor.</div>
+        
+        <div class="price-box">
+          <div class="price-amount" id="pro-price-display">$49.00</div>
+          <div class="price-currency" id="pro-currency-label">/ One-time lifetime</div>
+        </div>
+
+        <ul class="features-list">
+          <li><span class="check">✓</span> <strong>3-Way Binary Auto-Patcher</strong></li>
+          <li><span class="check">✓</span> <strong>Memory Dump & Crash Doctor</strong></li>
+          <li><span class="check">✓</span> <strong>High-Performance OverlayFS VFS</strong></li>
+          <li><span class="check">✓</span> <strong>7-Point Automated Verifier</strong></li>
+          <li><span class="check">✓</span> <strong>LoversLab Stack Shield</strong></li>
+          <li><span class="check">✓</span> <strong>Node-Locked Ed25519 Cryptographic Token</strong></li>
+        </ul>
+
+        <div style="margin-bottom: 14px;">
+          <label style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Customer Email (prefilled):</label>
+          <input type="email" id="customer-email" value="cory.simenson@ostryx.local" 
+                 style="width:100%; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:8px 12px; color:#fff; font-size:0.9rem;" />
+        </div>
+
+        <button class="btn btn-primary" id="buy-btn" onclick="openPaddleCheckout()">
+          Buy Pro Lifetime with Paddle
+        </button>
+      </div>
+    </div>
+
+    <!-- Configuration Drawer -->
+    <div class="config-panel">
+      <div class="config-header" onclick="toggleConfig()">
+        <span>⚙️ Paddle Gateway Configuration</span>
+        <span id="config-arrow">▼</span>
+      </div>
+      <div class="config-content" id="config-body">
+        <div class="config-field">
+          <label>Paddle Client Token (Developer Tools &gt; Authentication):</label>
+          <input type="text" id="cfg-token" placeholder="test_... or default" value="test_7b9b78e22c84666fca475968b69" onchange="updateConfig()" />
+        </div>
+        <div class="config-field">
+          <label>Paddle Price ID (Catalog &gt; Prices):</label>
+          <input type="text" id="cfg-price-id" placeholder="pri_..." value="pri_01m61pro_lifetime" onchange="updateConfig()" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="status-toast"></div>
+
+  <script>
+    // 1. Paddle Credentials & Initialization
+    let paddleToken = localStorage.getItem("paddle_token") || document.getElementById("cfg-token").value;
+    let paddlePriceId = localStorage.getItem("paddle_price_id") || document.getElementById("cfg-price-id").value;
+
+    function initPaddle() {
+      try {
+        // Set environment to sandbox
+        Paddle.Environment.set("sandbox");
+        
+        // Initialize with Client-Side Token
+        Paddle.Initialize({
+          token: paddleToken,
+          eventCallback: function(data) {
+            console.log("[Paddle Event]", data);
+            handlePaddleEvent(data);
+          }
+        });
+
+        // 2. Fetch Localized Price with Paddle.PricePreview
+        fetchLocalizedPrice();
+      } catch (err) {
+        console.warn("Paddle.Initialize note:", err);
+      }
+    }
+
+    // 2. Use Paddle.PricePreview({ items }) to fetch localized prices without currency math
+    function fetchLocalizedPrice() {
+      const priceDisplay = document.getElementById("pro-price-display");
+      const currencyLabel = document.getElementById("pro-currency-label");
+
+      try {
+        Paddle.PricePreview({
+          items: [
+            {
+              priceId: paddlePriceId,
+              quantity: 1
+            }
+          ]
+        }).then(function(result) {
+          console.log("[Paddle.PricePreview Result]", result);
+          if (result && result.data && result.data.details && result.data.details.lineItems && result.data.details.lineItems[0]) {
+            const item = result.data.details.lineItems[0];
+            const formattedTotal = item.formattedTotals ? item.formattedTotals.total : item.formattedPrice;
+            const currencyCode = result.data.currencyCode || "USD";
+            priceDisplay.textContent = formattedTotal || "$49.00";
+            currencyLabel.textContent = `/ One-time (${currencyCode} localized)`;
+          }
+        }).catch(function(err) {
+          console.log("PricePreview default fallback:", err);
+          // Fallback gracefully to default
+          priceDisplay.textContent = "$49.00";
+        });
+      } catch (e) {
+        console.log("PricePreview call:", e);
+      }
+    }
+
+    // 3. Launch Checkout prefilling customer email to skip contact screen
+    function openPaddleCheckout() {
+      const email = document.getElementById("customer-email").value.trim() || "customer@ostryx.local";
+
+      try {
+        Paddle.Checkout.open({
+          items: [
+            {
+              priceId: paddlePriceId,
+              quantity: 1
+            }
+          ],
+          customer: {
+            email: email
+          },
+          settings: {
+            displayMode: "overlay",
+            theme: "dark",
+            locale: "en"
+          }
+        });
+        showToast("Opening Paddle Sandbox Checkout Overlay...");
+      } catch (err) {
+        alert("Failed to open checkout: " + err.message);
+      }
+    }
+
+    function handlePaddleEvent(data) {
+      if (data.name === "checkout.completed") {
+        const txnId = data.data ? data.data.id : "Completed";
+        showToast("🎉 Checkout Completed! Transaction: " + txnId);
+        setTimeout(function() {
+          alert(
+            "Transaction Completed in Paddle Sandbox!\n" +
+            "Transaction ID: " + txnId + "\n\n" +
+            "The Paddle webhook will dispatch transaction.completed to your microservice (/webhooks/paddle), " +
+            "which generates your OSTRYX-XXXX license key and allows node-locked activation in the GTK3 app!"
+          );
+        }, 500);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("status-toast");
+      toast.textContent = msg;
+      toast.style.display = "block";
+      setTimeout(() => { toast.style.display = "none"; }, 5000);
+    }
+
+    function toggleConfig() {
+      const body = document.getElementById("config-body");
+      const arrow = document.getElementById("config-arrow");
+      if (body.style.display === "none") {
+        body.style.display = "grid";
+        arrow.textContent = "▲";
+      } else {
+        body.style.display = "none";
+        arrow.textContent = "▼";
+      }
+    }
+
+    function updateConfig() {
+      paddleToken = document.getElementById("cfg-token").value.trim();
+      paddlePriceId = document.getElementById("cfg-price-id").value.trim();
+      localStorage.setItem("paddle_token", paddleToken);
+      localStorage.setItem("paddle_price_id", paddlePriceId);
+      initPaddle();
+    }
+
+    // Auto-init on load
+    window.addEventListener("DOMContentLoaded", initPaddle);
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,3673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- MANDATORY: Declare forced dark IDE scheme to prevent FOUC -->
+  <meta name="color-scheme" content="dark">
+  <title>Lodestone — Cyberpunk HUD Mod Organizer &amp; Crash Doctor</title>
+  <style>
+    /* ========================================================================== */
+    /* LODESTONE HUD THEME: DEEP OBSIDIAN & CYBERPUNK NEON                */
+    /* ========================================================================== */
+    :root {
+      /* Deep Dark Neutral Canvas */
+      --bg-canvas: #09090D;
+      --bg-surface: rgba(24, 26, 34, 0.85);
+      --bg-surface-solid: #181A22;
+      --bg-elevated: rgba(36, 39, 50, 0.88);
+      --bg-elevated-solid: #242732;
+      --bg-telemetry-hud: rgba(28, 30, 38, 0.82);
+      --bg-card: rgba(30, 32, 42, 0.76);
+      --bg-card-solid: #1E202A;
+
+      /* High-Contrast Typography */
+      --text-primary: #FFFFFF;
+      --text-muted: #CBD5E1;
+      --text-dim: #94A3B8;
+
+      /* HUD Glass Borders & Micro-Glows */
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(0, 240, 255, 0.25);
+      --border-bright: rgba(0, 240, 255, 0.6);
+
+      /* Clean Accent Palette (Warm Amber / Gold / Violet / Emerald) */
+      --neon-cyan: #F59E0B;
+      --neon-cyan-glow: rgba(245, 158, 11, 0.28);
+      --neon-violet: #A855F7;
+      --neon-violet-glow: rgba(168, 85, 247, 0.28);
+      --neon-mint: #22C55E;
+      --neon-mint-glow: rgba(34, 197, 94, 0.25);
+      --neon-crimson: #FF0055;
+      --neon-crimson-glow: rgba(255, 0, 85, 0.35);
+      --neon-amber: #F59E0B;
+      --neon-amber-glow: rgba(245, 158, 11, 0.35);
+
+      /* Brand mappings */
+      --brand-color: var(--neon-cyan);
+      --danger-color: var(--neon-crimson);
+      --warn-color: var(--neon-amber);
+      --ok-color: var(--neon-mint);
+
+      /* Legacy compatibility mappings */
+      --lodestone-teal: var(--neon-cyan);
+      --lodestone-teal-hover: #00D0DF;
+      --lodestone-teal-border: var(--neon-cyan);
+      --lodestone-deep-blue: #1E293B;
+      --lodestone-deep-blue-hover: #334155;
+      --lodestone-deep-blue-border: #475569;
+      --bg-telemetry-slate: var(--bg-card);
+
+      --scrollbar-thumb: #1E293B;
+      --scrollbar-track: #07080B;
+
+      color-scheme: only dark;
+      accent-color: var(--neon-cyan);
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--neon-cyan);
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--scrollbar-track);
+      }
+    }
+
+    /* Fallback for older browsers without accent-color */
+    @supports not (accent-color: var(--brand-color)) {
+      input[type="checkbox"].visually-hidden {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+      }
+      label.checkbox-label {
+        position: relative;
+        padding-left: 1.75rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+      }
+      label.checkbox-label input[type="checkbox"] + span::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 1.1rem;
+        height: 1.1rem;
+        border: 2px solid var(--border-subtle);
+        background: var(--bg-surface-solid);
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
+      label.checkbox-label input[type="checkbox"]:focus-visible + span::before {
+        outline: 2px solid var(--brand-color);
+        outline-offset: 2px;
+      }
+      label.checkbox-label input[type="checkbox"]:checked + span::before {
+        background-color: var(--brand-color);
+        border-color: var(--brand-color);
+      }
+      label.checkbox-label input[type="checkbox"]:checked + span::after {
+        content: "\2713";
+        position: absolute;
+        left: 0.22rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #07080B;
+        font-weight: bold;
+        font-size: 0.8rem;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      accent-color: var(--brand-color);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    code, pre, .mono {
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+    }
+
+    /* Technical details toggle */
+    .tech-only {
+      display: none !important;
+    }
+    body.show-tech .tech-only {
+      display: inline-flex !important;
+    }
+    body.show-tech div.tech-only,
+    body.show-tech pre.tech-only {
+      display: block !important;
+    }
+
+    /* Interactive controller / 10-foot focus ring */
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex="0"]:focus-visible,
+    .tab-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--neon-cyan), 0 0 16px rgba(0, 240, 255, 0.65) !important;
+      border-color: var(--neon-cyan) !important;
+    }
+
+    /* Buttons */
+    button {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.52rem 0.95rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.15s ease;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    button:hover {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9));
+      border-color: rgba(0, 240, 255, 0.4);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.15);
+    }
+
+    button.btn-primary:hover {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
+      background: linear-gradient(135deg, rgba(30, 50, 75, 0.95), rgba(15, 28, 50, 0.95));
+    }
+
+    button.btn-synth,
+    button.btn-success {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.25), rgba(168, 85, 247, 0.28));
+      border: 1px solid var(--neon-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+    }
+
+    button.btn-synth:hover,
+    button.btn-success:hover {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.4), rgba(168, 85, 247, 0.45));
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+    }
+
+    button.btn-danger {
+      background: linear-gradient(135deg, rgba(255, 0, 85, 0.2), rgba(159, 18, 57, 0.3));
+      border-color: var(--neon-crimson);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(255, 0, 85, 0.2);
+    }
+
+    button.btn-danger:hover {
+      background: linear-gradient(135deg, rgba(255, 0, 85, 0.35), rgba(159, 18, 57, 0.5));
+      box-shadow: 0 0 18px rgba(255, 0, 85, 0.45);
+    }
+
+    button.btn-hero {
+      font-size: 0.95rem;
+      padding: 0.68rem 1.35rem;
+      background: linear-gradient(135deg, #F59E0B, #EA580C);
+      border: 1px solid #FBBF24;
+      color: #09090D;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      border-radius: 8px;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.32);
+    }
+
+    button.btn-hero:hover {
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.55);
+      transform: translateY(-1px);
+    }
+
+    /* ========================================================================== */
+    /* HUD APP SHELL: SIDEBAR COMMAND RAIL & TOP TELEMETRY BAR                   */
+    /* ========================================================================== */
+    .hud-app-layout {
+      display: flex;
+      min-height: 100vh;
+      background-color: var(--bg-canvas);
+    }
+
+    .hud-sidebar {
+      width: 280px;
+      min-width: 280px;
+      flex-shrink: 0;
+      background: rgba(18, 18, 24, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.25rem 0.85rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      box-sizing: border-box;
+      z-index: 10;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.25rem 0.5rem 1.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-logo {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #00F0FF, #A855F7);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand .brand-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-brand .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      margin: 0;
+    }
+
+    .sidebar-brand .brand-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      letter-spacing: 0.06em;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-top: 1.1rem;
+      flex: 1;
+    }
+
+    .sidebar-tab.tab-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.75rem 0.85rem;
+      background: transparent;
+      border: 1px solid transparent;
+      border-left: 3px solid transparent;
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .sidebar-tab.tab-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .sidebar-tab.tab-btn[aria-selected="true"] {
+      background: rgba(0, 240, 255, 0.08);
+      border-color: rgba(0, 240, 255, 0.25);
+      border-left-color: var(--neon-cyan);
+      box-shadow: inset 3px 0 12px rgba(0, 240, 255, 0.18), 0 0 16px rgba(0, 240, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .sidebar-tab.tab-btn .tab-icon {
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .sidebar-tab.tab-btn .tab-text-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sidebar-tab.tab-btn .tab-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: inherit;
+      white-space: nowrap;
+    }
+
+    .sidebar-tab.tab-btn .tab-sub {
+      font-size: 0.73rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .sidebar-tab.tab-btn .badge {
+      font-size: 0.68rem;
+      padding: 0.12rem 0.45rem;
+      flex-shrink: 0;
+      margin-inline-start: auto;
+    }
+
+    .sidebar-tab.tab-btn[aria-selected="true"] .tab-sub {
+      color: var(--neon-cyan);
+    }
+
+    .sidebar-telemetry-card {
+      background: rgba(18, 23, 35, 0.7);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-size: 0.76rem;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-label {
+      color: var(--text-dim);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      color: var(--text-primary);
+      font-weight: 600;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .stat-mint {
+      color: var(--neon-mint);
+    }
+
+    /* Main Area Shell */
+    .hud-main-shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background-color: var(--bg-canvas);
+    }
+
+    /* Top Telemetry & Control Bar */
+    .hud-top-bar {
+      background: rgba(14, 18, 27, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 0.75rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill-btn {
+      font-size: 0.82rem;
+      padding: 0.45rem 0.85rem;
+      background: rgba(24, 30, 44, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .hud-pill-btn:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .hud-pill-btn.secondary {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .hud-toggle-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(24, 30, 44, 0.6);
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .top-bar-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .hud-gauge {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 135px;
+    }
+
+    .gauge-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .gauge-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+    }
+
+    .gauge-num {
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: "JetBrains Mono", monospace;
+      color: var(--text-primary);
+    }
+
+    .gauge-meter {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .gauge-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    .fill-cyan {
+      background: linear-gradient(90deg, #00C4FF, #00F0FF);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+    }
+
+    .fill-mint {
+      background: linear-gradient(90deg, #00DD77, #00FF88);
+      box-shadow: 0 0 8px rgba(0, 255, 136, 0.4);
+    }
+
+    .fill-violet {
+      background: linear-gradient(90deg, #8B5CF6, #A855F7);
+      box-shadow: 0 0 8px rgba(168, 85, 247, 0.4);
+    }
+
+    .fill-amber {
+      background: linear-gradient(90deg, #D97706, #F59E0B);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+    }
+
+    .fill-crimson {
+      background: linear-gradient(90deg, #E11D48, #FF0055);
+      box-shadow: 0 0 8px rgba(255, 0, 85, 0.4);
+    }
+
+    .btn-launch-glow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1.15rem;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #F59E0B, #EA580C);
+      border: 1px solid #FBBF24;
+      color: #09090D;
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.30);
+      transition: all 0.15s ease;
+    }
+
+    .btn-launch-glow:hover {
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.52);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 960px) {
+      .hud-sidebar {
+        width: 72px;
+        min-width: 72px;
+        padding: 1rem 0.4rem;
+      }
+      .sidebar-brand .brand-info,
+      .sidebar-tab.tab-btn .tab-text-wrap,
+      .sidebar-telemetry-card {
+        display: none !important;
+      }
+      .sidebar-tab.tab-btn {
+        justify-content: center;
+        padding: 0.75rem 0;
+      }
+      .sidebar-tab.tab-btn .badge {
+        display: none;
+      }
+      .top-bar-telemetry {
+        gap: 0.75rem;
+      }
+    }
+
+    /* Hero Readiness Bar */
+    .readiness-hero {
+      margin: 1rem 1.5rem 0.5rem;
+      padding: 1.15rem 1.45rem;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-inline-start: 5px solid var(--warn-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+
+    .readiness-hero.healthy {
+      border-inline-start-color: var(--neon-mint);
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.12);
+    }
+
+    .readiness-hero h2 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .readiness-hero p {
+      margin: 0.25rem 0 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.85rem;
+      padding: 0.75rem 1.5rem 1rem;
+    }
+
+    .metric-card {
+      background: rgba(34, 36, 46, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--neon-cyan), transparent);
+    }
+
+    .metric-card:hover {
+      border-color: rgba(0, 240, 255, 0.3);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .metric-card .metric-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 800;
+    }
+
+    .metric-card .metric-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-primary);
+    }
+
+    .metric-card .metric-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.16rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid currentColor;
+    }
+
+    .badge-danger {
+      color: var(--neon-crimson);
+      background: rgba(255, 0, 85, 0.12);
+      box-shadow: 0 0 10px rgba(255, 0, 85, 0.2);
+    }
+
+    .badge-warn {
+      color: var(--neon-amber);
+      background: rgba(245, 158, 11, 0.12);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+    }
+
+    .badge-ok {
+      color: var(--neon-mint);
+      background: rgba(0, 255, 136, 0.12);
+      box-shadow: 0 0 10px rgba(0, 255, 136, 0.2);
+    }
+
+    .badge-info {
+      color: var(--neon-cyan);
+      background: rgba(0, 240, 255, 0.12);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+    }
+
+    .badge-purple {
+      color: var(--neon-violet);
+      background: rgba(168, 85, 247, 0.12);
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.2);
+    }
+
+    /* Main Content Container */
+    main.workbench-main {
+      padding: 1.25rem 1.5rem 3rem;
+      max-width: 1560px;
+      margin: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Banner Toast */
+    #status-banner {
+      margin-block-end: 1.1rem;
+      padding: 0.85rem 1.15rem;
+      border-radius: 8px;
+      border: 1px solid var(--neon-cyan);
+      background: rgba(14, 18, 27, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    #status-banner.visible {
+      display: flex;
+    }
+
+    /* Plain-English Problem Cards */
+    .alerts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1rem;
+      margin-block-end: 1.5rem;
+    }
+
+    .alert-card {
+      background: rgba(42, 34, 52, 0.68);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(168, 85, 247, 0.24);
+      border-inline-start: 4px solid var(--neon-crimson);
+      border-radius: 8px;
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: 0 0 16px rgba(0, 0, 0, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .alert-card.critical-glow {
+      border-inline-start-color: var(--neon-crimson);
+      box-shadow: 0 0 20px rgba(255, 0, 85, 0.15);
+    }
+
+    .alert-card.warn,
+    .alert-card.warn-glow {
+      border-inline-start-color: var(--neon-amber);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.12);
+    }
+
+    .alert-card.ok-glow {
+      border-inline-start-color: var(--neon-mint);
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.12);
+    }
+
+    .alert-card h3 {
+      margin: 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .conflict-versus {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      background: var(--bg-elevated);
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+
+    /* Responsive Table Rules from modern-web-guidance */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(680px, 80vh);
+      container-type: inline-size;
+      background: rgba(28, 32, 42, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: rgba(24, 30, 44, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    th, td {
+      padding: 0.75rem 0.95rem;
+      text-align: start;
+      border-block-end: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    thead th {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 800;
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      background: rgba(14, 18, 27, 0.9);
+      font-weight: 600;
+      z-index: 1;
+    }
+
+    tbody tr:hover td,
+    tbody tr:hover th {
+      background: rgba(0, 240, 255, 0.05);
+    }
+
+    @container (width < 600px) {
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+      thead {
+        display: none;
+      }
+      tr {
+        margin-block-end: 1rem;
+        border: 1px solid var(--border-subtle);
+      }
+      tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--bg-elevated);
+      }
+      td:nth-child(2)::before {
+        content: var(--label-2, "Column 2") ": ";
+        font-weight: 700;
+      }
+      td:nth-child(3)::before {
+        content: var(--label-3, "Column 3") ": ";
+        font-weight: 700;
+      }
+      td:nth-child(4)::before {
+        content: var(--label-4, "Column 4") ": ";
+        font-weight: 700;
+      }
+      td:nth-child(5)::before {
+        content: var(--label-5, "Column 5") ": ";
+        font-weight: 700;
+      }
+    }
+
+    /* Two-column Studio Layout */
+    .studio-split {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1.1rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .studio-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .record-list-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 0.8rem 1rem;
+      background: var(--bg-elevated);
+      border-block-end: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .panel-header h2, .panel-header h3 {
+      margin: 0;
+      font-size: 0.94rem;
+    }
+
+    .record-item-btn {
+      width: 100%;
+      border: none;
+      border-block-end: 1px solid var(--border-subtle);
+      border-radius: 0;
+      background: transparent;
+      padding: 0.85rem 1rem;
+      text-align: start;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.3rem;
+    }
+
+    .record-item-btn:hover {
+      background: rgba(0, 240, 255, 0.05);
+      border-color: var(--border-subtle);
+    }
+
+    .record-item-btn[aria-current="true"] {
+      background: rgba(0, 240, 255, 0.1);
+      border-inline-start: 4px solid var(--neon-cyan);
+    }
+
+    /* Subrecord Diff Cell Styling */
+    .diff-cell {
+      padding: 0.55rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .diff-cell:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .diff-cell.modified {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: rgba(168, 85, 247, 0.4);
+    }
+
+    .diff-cell.reverted {
+      background: rgba(255, 0, 85, 0.14);
+      border-color: rgba(255, 0, 85, 0.45);
+    }
+
+    .diff-cell.synthesized {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: var(--neon-cyan);
+      font-weight: 600;
+    }
+
+    /* Search & Toolbar */
+    search.filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-block-end: 0.9rem;
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 0.75rem 1.1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    input[type="search"], input[type="text"], select, textarea {
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 0.48rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(7, 8, 11, 0.8);
+      color: var(--text-primary);
+    }
+
+    /* Native Modal Dialog Rules from modern-web-guidance */
+    dialog {
+      background: rgba(14, 18, 27, 0.94);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      color: var(--text-primary);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 12px;
+      padding: 1.4rem;
+      max-width: 840px;
+      width: min(92vw, 840px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 240, 255, 0.15);
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(3, 5, 8, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    pre.code-block {
+      background: #0B0E14;
+      color: #00FF88;
+      color-scheme: dark;
+      accent-color: var(--brand-color);
+      padding: 0.85rem 1rem;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 255, 136, 0.2);
+      overflow-x: auto;
+      margin: 0.4rem 0;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.6);
+    }
+
+    details.proof-details {
+      background: rgba(24, 30, 44, 0.7);
+      border-radius: 6px;
+      padding: 0.5rem 0.85rem;
+      border: 1px solid var(--border-subtle);
+    }
+
+    details.proof-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    details.proof-details summary:hover {
+      color: var(--neon-cyan);
+    }
+
+    .suspect-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.9rem 1.05rem;
+      margin-block-end: 0.7rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-app-layout">
+    <!-- Discord / Battle.net Command Rail Sidebar -->
+    <aside class="hud-sidebar" aria-label="Command Rail Navigation">
+      <div>
+        <div class="sidebar-brand">
+          <div class="brand-logo" aria-hidden="true">Ø</div>
+          <div class="brand-info">
+            <span class="brand-title">LODESTONE</span>
+            <span class="brand-badge" id="brand-game-badge">SKYRIM SE • HUD</span>
+            <span class="mono" id="build-number-badge" style="font-size:0.68rem; color:var(--text-muted); margin-top:2px;">__BUILD_ID__</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Lodestone Views">
+          <button type="button" class="tab-btn sidebar-tab" data-tab="tab-unified" aria-selected="true">
+            <span class="tab-icon">🛡️</span>
+            <div class="tab-text-wrap">
+              <span class="tab-name">Dashboard</span>
+              <span class="tab-sub">Health &amp; Staging</span>
+            </div>
+            <span class="badge badge-danger" id="tab-badge-issues">5</span>
+          </button>
+
+          <button type="button" class="tab-btn sidebar-tab" data-tab="tab-nexus" aria-selected="false">
+            <span class="tab-icon">➕</span>
+            <div class="tab-text-wrap">
+              <span class="tab-name">Nexus Mods</span>
+              <span class="tab-sub">Pre-Flight &amp; Verify</span>
+            </div>
+            <span class="badge badge-ok" id="tab-badge-nexus">3 Ready</span>
+          </button>
+
+          <button type="button" class="tab-btn sidebar-tab" data-tab="tab-records" aria-selected="false">
+            <span class="tab-icon">🧬</span>
+            <div class="tab-text-wrap">
+              <span class="tab-name">Synthesizer</span>
+              <span class="tab-sub">Subrecord Merger</span>
+            </div>
+            <span class="badge badge-warn" id="tab-badge-overlaps">60 Overlaps</span>
+          </button>
+
+          <button type="button" class="tab-btn sidebar-tab" data-tab="tab-crash" aria-selected="false">
+            <span class="tab-icon">🩺</span>
+            <div class="tab-text-wrap">
+              <span class="tab-name">Crash Doctor</span>
+              <span class="tab-sub">Diagnostics &amp; Fixes</span>
+            </div>
+          </button>
+
+          <button type="button" class="tab-btn sidebar-tab" data-tab="tab-advanced" aria-selected="false">
+            <span class="tab-icon">⚙️</span>
+            <div class="tab-text-wrap">
+              <span class="tab-name">Engine &amp; VFS</span>
+              <span class="tab-sub">Solver &amp; Load Order</span>
+            </div>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-telemetry-card">
+        <div class="stat-row">
+          <span class="stat-label">GPU</span>
+          <span class="stat-val">Vulkan / DXVK</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">DISPLAY</span>
+          <span class="stat-val">Borderless</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">STATUS</span>
+          <span class="stat-val stat-mint" id="hud-proton-status">Proton Ready</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main View Container -->
+    <div class="hud-main-shell">
+      <!-- Top Telemetry & Control HUD -->
+      <header class="hud-top-bar" aria-label="Top Hardware &amp; Mod Telemetry">
+        <div class="top-bar-left">
+          <select id="select-game" class="hud-pill-btn" aria-label="Select installed game" title="Switch active Steam game managed by Lodestone">
+            <option value="skyrim_se">🐉 Skyrim SE</option>
+            <option value="oblivion">🔥 TES IV: Oblivion</option>
+          </select>
+          <button type="button" class="hud-pill-btn" id="btn-switch-mode" title="Switch between real Steam game installation and interactive demo">
+            🎮 Viewing: Real Steam Skyrim SE
+          </button>
+          <label class="hud-toggle-label" title="Show FormIDs and Raw Binary Hex">
+            <input type="checkbox" class="visually-hidden" id="toggle-tech-mode">
+            <span>🔬 Show FormIDs</span>
+          </label>
+          <button type="button" class="hud-pill-btn secondary" id="btn-reset-demo" title="Restore initial broken demo modlist">
+            ↺ Reset Demo
+          </button>
+        </div>
+
+        <div class="top-bar-telemetry">
+          <!-- VRAM Budget Gauge -->
+          <div class="hud-gauge" title="DXVK safe memory clamp (3500MB) preventing VRAM spill &amp; DCN hang">
+            <div class="gauge-meta">
+              <span class="gauge-tag">VRAM BUDGET</span>
+              <span class="gauge-num" id="top-vram-text">3.5 / 4.0 GB</span>
+            </div>
+            <div class="gauge-meter">
+              <div class="gauge-meter-fill fill-cyan" style="width: 87.5%;"></div>
+            </div>
+          </div>
+
+          <!-- RAM Headroom Gauge -->
+          <div class="hud-gauge" title="System RAM headroom and Swap usage">
+            <div class="gauge-meta">
+              <span class="gauge-tag">RAM HEADROOM</span>
+              <span class="gauge-num" id="top-ram-text">3.4 GB Free</span>
+            </div>
+            <div class="gauge-meter">
+              <div class="gauge-meter-fill fill-mint" id="top-ram-meter" style="width: 53%;"></div>
+            </div>
+          </div>
+
+          <!-- Active Loadout -->
+          <div class="hud-gauge" title="Total active mods and plugins">
+            <div class="gauge-meta">
+              <span class="gauge-tag">ACTIVE LOADOUT</span>
+              <span class="gauge-num" id="top-mods-text">53 Plugins</span>
+            </div>
+            <div class="gauge-meter">
+              <div class="gauge-meter-fill fill-violet" id="top-mods-meter" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Launch Button -->
+          <button type="button" class="btn-launch-glow" id="btn-launch-game" title="Launch active game via Steam">
+            <span class="launch-icon">▶</span>
+            <span class="launch-text" id="launch-btn-text">LAUNCH GAME</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Plain-English Hero Readiness Bar -->
+      <section class="readiness-hero" id="readiness-hero" aria-label="Game Readiness Summary">
+        <div>
+          <h2 id="hero-headline">Checking your modlist...</h2>
+          <p id="hero-subtext">Scanning your installed mods for crashes, visual glitches, and overwritten features.</p>
+        </div>
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn-hero" id="btn-fix-all">
+            ✨ Fix All Issues Automatically
+          </button>
+        </div>
+      </section>
+
+      <!-- 4 Friendly Summary Metric Cards -->
+      <section class="telemetry-strip" aria-label="Modlist Health Summary">
+        <div class="metric-card">
+          <span class="metric-label">1. Crash Protection</span>
+          <div class="metric-val" id="card-crash-val">Checking...</div>
+          <span class="metric-note" id="card-crash-note">Checks 3D models &amp; AI pathing</span>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">2. Character &amp; Quest Bugs</span>
+          <div class="metric-val" id="card-bugs-val">Checking...</div>
+          <span class="metric-note" id="card-bugs-note">Checks NPC faces &amp; quest scripts</span>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">3. Overlapping Mod Features</span>
+          <div class="metric-val" id="card-overlap-val">Checking...</div>
+          <span class="metric-note" id="card-overlap-note">Checks if mods erase each other's perks or stats</span>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">4. Installed Mods</span>
+          <div class="metric-val" id="card-mods-val">10 Active</div>
+          <span class="metric-note" id="card-mods-note">Ready to launch without messy game folder edits</span>
+        </div>
+      </section>
+
+      <main class="workbench-main">
+    <div id="status-banner" role="status" aria-live="polite">
+      <span id="status-banner-text"></span>
+      <button type="button" id="status-banner-close">Dismiss</button>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: HEALTH CHECK & MY MODS (PLAIN-ENGLISH DEFAULT VIEW)         -->
+    <!-- ================================================================== -->
+    <section id="tab-unified" class="tab-panel active" aria-labelledby="heading-unified">
+      <h2 id="heading-unified" style="margin-top:0; font-size:1.05rem;">
+        Dashboard — System &amp; Modlist Overview
+      </h2>
+      <div id="plain-issues-container" class="alerts-grid"></div>
+      <div id="dashboard-overview-grid" class="alerts-grid" style="margin-top:1rem;"></div>
+
+      <div id="demo-mod-stack-wrap">
+        <search class="filter-bar">
+          <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+            <label for="mod-filter-input" style="font-weight:600; font-size:0.86rem;">Find a Mod:</label>
+            <input type="search" id="mod-filter-input" placeholder="Search by name or category (e.g. Lighting, Perks, Lydia)...">
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">
+            Demo mode mod list. In Real Mode, edit your load order in Engine &amp; VFS or the in-game Creations menu.
+          </div>
+        </search>
+
+        <div tabindex="0" role="region" aria-labelledby="mod-stack-caption" class="table-wrapper">
+          <table style="--label-2:'Category'; --label-3:'What This Mod Changes'; --label-4:'Health Status'; --label-5:'Technical Info';">
+            <caption id="mod-stack-caption" style="text-align:start; padding:0.75rem 0.9rem; font-weight:700; border-block-end:1px solid var(--border-subtle);">
+              My Installed Mods
+            </caption>
+            <thead>
+              <tr>
+                <th>Mod Name</th>
+                <th>Category</th>
+                <th>What This Mod Does</th>
+                <th>Status</th>
+                <th class="tech-only">Load Order &amp; Binary Inspector</th>
+              </tr>
+            </thead>
+            <tbody id="mod-stack-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: GET & VERIFY NEXUS MODS (7-POINT PRE-FLIGHT VERIFIER)       -->
+    <!-- ================================================================== -->
+    <section id="tab-nexus" class="tab-panel" aria-labelledby="heading-nexus">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.8rem; margin-block-end:1rem;">
+        <div>
+          <h2 id="heading-nexus" style="margin:0; font-size:1.05rem;">
+            Get Mods from Nexus &amp; Make Sure They Work Before They Touch Your Game
+          </h2>
+          <p style="margin:0.2rem 0 0; font-size:0.86rem; color:var(--text-muted);" id="nexus-scan-subtitle">
+            Lodestone automatically checks every archive in <code>~/Downloads/Skyrim-Mods</code> (<code>.rar</code>, <code>.7z</code>, <code>.zip</code>) for 6 common Skyrim SE traps (nested folders, FOMOD branches, Linux uppercase folder bugs, Form 43 headers, and missing required mods) before installing.
+          </p>
+        </div>
+        <button type="button" class="btn-hero" id="btn-install-all-nexus">
+          ✨ Install All Verified Mods from ~/Downloads/Skyrim-Mods
+        </button>
+      </div>
+
+      <h3 style="margin:0 0 0.6rem; font-size:0.95rem;" id="heading-nexus-recs">
+        🎯 Smart Nexus Recommendations for Your Installed Skyrim Modlist
+      </h3>
+      <div id="nexus-recommendations-grid" class="alerts-grid"></div>
+
+      <div id="solusmail-promo-banner" class="alert-card" style="position:relative; margin:1.1rem 0 0.2rem; border-inline-start-color:var(--neon-violet); padding:0.9rem 2.2rem 0.9rem 1.15rem; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.8rem;">
+        <button type="button" id="btn-dismiss-solusmail" aria-label="Hide banner" title="Hide" style="position:absolute; top:0.45rem; right:0.55rem; background:transparent; border:none; box-shadow:none; color:var(--text-dim); opacity:0.28; font-size:0.9rem; padding:0.15rem 0.35rem; line-height:1; cursor:pointer; transition:opacity 0.15s;" onmouseover="this.style.opacity='0.75'" onmouseout="this.style.opacity='0.28'">×</button>
+        <div>
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <strong style="font-size:0.94rem;">✉️ SolusMail</strong>
+            <span class="badge badge-info">By the creator of Lodestone</span>
+          </div>
+          <p style="margin:0.25rem 0 0; font-size:0.83rem; color:var(--text-muted);">
+            Private, self-hosted email built with the same local-first philosophy as Lodestone.
+          </p>
+        </div>
+        <a href="https://solusmail.oakwheel.pro" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; padding:0.45rem 0.9rem; border-radius:6px; border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text-primary); text-decoration:none; font-size:0.83rem; font-weight:600; white-space:nowrap;">
+          Visit solusmail.oakwheel.pro ↗
+        </a>
+      </div>
+
+      <h3 style="margin:1.2rem 0 0.6rem; font-size:0.95rem;" id="heading-nexus-archives">
+        🛡️ 7-Point "Will It Work?" Pre-Flight Verifier (Downloaded Archives in <code>~/Downloads/Skyrim-Mods</code> &amp; Ready-Cache)
+      </h3>
+      <div id="nexus-archives-grid" style="display:flex; flex-direction:column; gap:0.95rem;"></div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: COMBINE OVERLAPPING MODS (HUMAN-READABLE MERGER)            -->
+    <!-- ================================================================== -->
+    <section id="tab-records" class="tab-panel" aria-labelledby="heading-records">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.8rem; margin-block-end:0.9rem;">
+        <div>
+          <h2 id="heading-records" style="margin:0; font-size:1.05rem;">
+            Lodestone Patch Synthesizer (FNIS-Style)
+          </h2>
+          <p style="margin:0.2rem 0 0; font-size:0.86rem; color:var(--text-muted);" id="records-intro-text">
+            Pick what to combine below and click <strong>Update Lodestone Patch</strong> to build a single fresh <code>Ostryx_Lodestone_Patch.esp</code>.
+          </p>
+        </div>
+        <span class="badge badge-info" id="record-count-pill">Ready</span>
+      </div>
+
+      <div id="synth-patch-status-banner" style="margin-bottom:0.85rem;"></div>
+      <div id="synth-missing-masters-panel" style="margin-bottom:0.85rem;"></div>
+
+      <details id="synth-collapsible-panel" class="proof-details" open style="margin-bottom:0.9rem;">
+        <summary id="synth-collapsible-summary" style="font-weight:700; font-size:0.9rem;">⚙️ Patch Options &amp; Conflict Choices</summary>
+        <div style="margin-top:0.75rem;">
+          <div class="alert-card" style="border-inline-start-color:var(--brand-color); padding:0.95rem; margin-bottom:0.9rem;">
+            <div style="font-weight:700; font-size:0.9rem; margin-bottom:0.55rem;">1. Automatic Patch Merges</div>
+            <div style="display:flex; flex-direction:column; gap:0.45rem; font-size:0.86rem;">
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="checkbox" id="opt-merge-lvli" checked>
+                <span><strong>Shop &amp; Loot Lists</strong> — Combine items added to merchants, chests, and loot drops by multiple mods</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="checkbox" id="opt-merge-lvln" checked>
+                <span><strong>NPCs &amp; Spells</strong> — Combine leveled enemy/NPC spawns and spell lists</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="checkbox" id="opt-merge-flst" checked>
+                <span><strong>Shared Form Lists</strong> — Combine compatibility lists used by multiple mods</span>
+              </label>
+            </div>
+
+            <div id="synth-gameplay-choices" style="margin-top:0.95rem; padding-top:0.85rem; border-top:1px solid var(--border-subtle);"></div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.9rem;">
+              <button type="button" class="btn-synth" id="btn-synthesize-tab">
+                ✨ Update Lodestone Patch
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:0.35rem;">Patcher Log</div>
+            <pre id="synth-console-log" class="mono" style="margin:0; padding:0.8rem; background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:8px; font-size:0.8rem; line-height:1.45; max-height:210px; overflow-y:auto; white-space:pre-wrap;"></pre>
+          </div>
+        </div>
+      </details>
+
+      <div class="studio-split" id="demo-records-wrap" style="display:none;">
+        <div class="record-list-panel">
+          <div class="panel-header">
+            <h3>Game Items &amp; Locations</h3>
+          </div>
+          <div id="record-list-items"></div>
+        </div>
+        <div>
+          <div tabindex="0" role="region" aria-labelledby="record-diff-caption" class="table-wrapper">
+            <table id="record-diff-table" style="--label-2:'Vanilla Game'; --label-3:'Your Mods'; --label-4:'Combined Result';">
+              <caption id="record-diff-caption" style="text-align:start; padding:0.8rem 0.95rem; font-weight:700; border-block-end:1px solid var(--border-subtle);">
+                Select an item on the left to see how your mods change it
+              </caption>
+              <thead id="record-diff-thead"></thead>
+              <tbody id="record-diff-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: CRASH DOCTOR (PLAIN-ENGLISH DIAGNOSIS)                      -->
+    <!-- ================================================================== -->
+    <section id="tab-crash" class="tab-panel" aria-labelledby="heading-crash">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.8rem; margin-block-end:1rem;">
+        <div>
+          <h2 id="heading-crash" style="margin:0; font-size:1.05rem;">
+            Crash Doctor — Find Out Why Your Game Crashed in Plain English
+          </h2>
+          <p style="margin:0.2rem 0 0; font-size:0.86rem; color:var(--text-muted);" id="crash-intro-text">
+            Lodestone checks your real game install (SKSE, mod files, load order, and crash logs) and tells you what's wrong in plain English. Demo scenarios only appear when no real game install is connected.
+          </p>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;" id="crash-preset-buttons"></div>
+      </div>
+
+      <div id="doctor-panel"></div>
+      <div id="crash-report-panel"></div>
+
+      <details class="proof-details" style="margin-top:1rem;">
+        <summary id="crash-log-details-summary">📋 View or Paste Raw CrashLogger Dump (Advanced)</summary>
+        <div style="margin-top:0.75rem;">
+          <label for="crash-log-textarea" style="font-weight:600; font-size:0.84rem; display:block; margin-block-end:0.4rem;">
+            Raw Crash Log Text:
+          </label>
+          <textarea id="crash-log-textarea" rows="12" class="mono" style="width:100%; resize:vertical;"></textarea>
+          <div style="margin-top:0.55rem; display:flex; justify-content:flex-end;">
+            <button type="button" class="btn-primary" id="btn-analyze-crash">
+              Analyze Custom Crash Log
+            </button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 4: UNDER THE HOOD (LOAD ORDER REASONS & VIRTUAL FILE SYSTEM)   -->
+    <!-- ================================================================== -->
+    <section id="tab-advanced" class="tab-panel" aria-labelledby="heading-advanced">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; margin-block-end:1rem;">
+        <div>
+          <h2 id="heading-advanced" style="margin:0; font-size:1.05rem;">
+            Load Order Engine (<code>Plugins.txt</code>)
+          </h2>
+          <p style="margin:0.2rem 0 0; font-size:0.84rem; color:var(--text-muted);">
+            Move plugins up/down, enable or disable them, or click <strong>Re-Sort Load Order Now</strong> to let Lodestone sort dependencies automatically.
+          </p>
+        </div>
+        <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
+          <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.83rem; cursor:pointer;">
+            <input type="checkbox" id="engine-filter-attention">
+            <span>Only show plugins needing attention</span>
+          </label>
+          <button type="button" class="btn-primary" id="btn-apply-solver-tab">
+            Re-Sort Load Order Now
+          </button>
+          <button type="button" class="btn-success" id="btn-stage-vfs-tab">
+            Stage Virtual Game Folder
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom User Rule Builder (Demo Sandbox) -->
+      <div id="demo-rule-builder" style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px; padding:0.9rem 1.05rem; margin-block-end:1.1rem;">
+        <h3 style="margin:0 0 0.55rem; font-size:0.92rem;">Optional: Force One Plugin to Load After Another</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:0.65rem; align-items:center;">
+          <label for="rule-after-select" style="font-size:0.84rem; font-weight:600;">Load this plugin:</label>
+          <select id="rule-after-select"></select>
+          <span style="font-size:0.82rem; font-weight:700; color:var(--lodestone-teal);">AFTER</span>
+          <label for="rule-target-select" style="font-size:0.84rem; font-weight:600;">This plugin:</label>
+          <select id="rule-target-select"></select>
+          <input type="text" id="rule-reason-input" placeholder="Note (optional)" style="flex:1; min-width:180px;">
+          <button type="button" id="btn-add-rule">Add Rule</button>
+        </div>
+        <div id="user-rules-pills" style="margin-top:0.65rem; display:flex; flex-wrap:wrap; gap:0.5rem;"></div>
+      </div>
+
+      <div id="solver-cycle-alert" style="display:none; margin-block-end:1rem;" class="alert-card"></div>
+
+      <div tabindex="0" role="region" aria-labelledby="solver-table-caption" class="table-wrapper" style="margin-block-end:1.4rem;">
+        <table style="--label-2:'Slot'; --label-3:'Status'; --label-4:'Controls & Reasoning';">
+          <caption id="solver-table-caption" style="text-align:start; padding:0.7rem 0.9rem; font-weight:700; border-block-end:1px solid var(--border-subtle);">
+            Plugin Load Order
+          </caption>
+          <thead>
+            <tr>
+              <th>Mod / Plugin</th>
+              <th>Slot</th>
+              <th>Status</th>
+              <th>Edit &amp; Details</th>
+            </tr>
+          </thead>
+          <tbody id="solver-tbody"></tbody>
+        </table>
+      </div>
+
+      <details class="proof-details" id="demo-vfs-details">
+        <summary>📂 Demo: example file-conflict view (sample data)</summary>
+        <div style="margin-top:0.8rem;">
+          <div id="vfs-deploy-box" style="margin-block-end:0.8rem;"></div>
+          <div tabindex="0" role="region" aria-labelledby="vfs-table-caption" class="table-wrapper">
+            <table style="--label-2:'Type'; --label-3:'Active Mod'; --label-4:'Overwritten Mods';">
+              <caption id="vfs-table-caption" style="text-align:start; padding:0.65rem 0.85rem; font-weight:700; border-block-end:1px solid var(--border-subtle);">
+                Individual Game Files &amp; Which Mod Wins Each File
+              </caption>
+              <thead>
+                <tr>
+                  <th>Game File Path</th>
+                  <th>File Type</th>
+                  <th>Mod Providing Active File</th>
+                  <th>Mods Overwritten</th>
+                </tr>
+              </thead>
+              <tbody id="vfs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+  </div>
+</div>
+
+  <!-- Native Modal Dialog for Binary TES4 / Hex Inspection -->
+  <dialog id="plugin-inspector-dialog" closedby="any" aria-labelledby="inspector-dialog-title">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-block-end:0.75rem;">
+      <h2 id="inspector-dialog-title" style="margin:0; font-size:1.05rem;">Plugin Details</h2>
+      <form method="dialog">
+        <button value="close" autofocus>Close (Esc)</button>
+      </form>
+    </div>
+    <div id="inspector-dialog-body"></div>
+  </dialog>
+
+  <script>
+    // Progressive enhancement fallback for <dialog closedby="any"> per modern-web-guidance
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+        dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+      }
+    }
+
+    // Friendly human-readable descriptions for records
+    const FRIENDLY_RECORDS = {
+      '000139B5': { title: '🗡️ Ebony Blade (Daedric Greatsword)', category: 'Weapon Stats & Perks' },
+      '0001347E': { title: '🧑 Lydia (Whiterun Housecarl)', category: 'Companion Appearance & Combat AI' },
+      '0001643A': { title: '🏰 Dragonsreach Great Hall', category: 'Interior Decor & Lighting' },
+      '00013989': { title: '🛡️ Daedric Cuirass (Heavy Armor)', category: 'Armor Rating & Perk Bonuses' },
+      '0003B681': { title: '🗺️ Whiterun Exterior Gate Pathing', category: 'NPC Walking & AI Navigation' },
+      '000241B0': { title: '📜 Bleak Falls Barrow Quest', category: 'Main Story Quest Script' },
+      '00012FD0': { title: '☀️ Clear Skyrim Weather', category: 'Sky, Clouds & Sunlight' }
+    };
+
+    let appData = null;
+    let selectedFormId = null;
+    let selectedRealFormId = null;
+    let viewMode = 'real'; // 'real' (Steam Skyrim SE) or 'demo' (Test Sandbox)
+
+    document.getElementById('toggle-tech-mode').addEventListener('change', (e) => {
+      document.body.classList.toggle('show-tech', e.target.checked);
+    });
+
+    document.getElementById('select-game').addEventListener('change', async (e) => {
+      const targetGame = e.target.value;
+      try {
+        showBanner('Switching game profile...');
+        const res = await fetch('/api/switch-game', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ game: targetGame })
+        });
+        const data = await res.json();
+        selectedRealFormId = null;
+        window.__doctorLoaded = false;
+        const afterSel = document.getElementById('rule-after-select');
+        const targetSel = document.getElementById('rule-target-select');
+        if (afterSel) afterSel.innerHTML = '';
+        if (targetSel) targetSel.innerHTML = '';
+        await fetchWorkspace();
+        showBanner(data.message || `Switched to ${targetGame}`);
+      } catch (err) {
+        showBanner('Failed to switch game: ' + err.message);
+      }
+    });
+
+    document.getElementById('btn-switch-mode').addEventListener('click', () => {
+      if (!appData || !appData.real_skyrim) {
+        showBanner('No local Steam game installation cache found — showing Demo Sandbox.');
+        return;
+      }
+      viewMode = viewMode === 'real' ? 'demo' : 'real';
+      updateModeButtonUI();
+      renderAll();
+    });
+
+    function activeGameDisplay() {
+      if (appData && appData.active_game_name) return appData.active_game_name;
+      if (appData && appData.real_skyrim && appData.real_skyrim.game_display_name) return appData.real_skyrim.game_display_name;
+      return 'Skyrim Special Edition';
+    }
+
+    function activeGameId() {
+      return (appData && appData.active_game) || (appData && appData.real_skyrim && appData.real_skyrim.game_kind) || 'skyrim_se';
+    }
+
+    function updateModeButtonUI() {
+      const btn = document.getElementById('btn-switch-mode');
+      const resetBtn = document.getElementById('btn-reset-demo');
+      const badge = document.getElementById('brand-game-badge');
+      const gameSel = document.getElementById('select-game');
+      const gId = activeGameId();
+      const gName = activeGameDisplay();
+      const isOblivion = gId === 'oblivion';
+      const modsFolder = isOblivion ? '~/Downloads/Oblivion-Mods' : '~/Downloads/Skyrim-Mods';
+
+      document.title = `Lodestone — ${gName} Mod Organizer & Crash Doctor`;
+      if (badge) {
+        badge.textContent = isOblivion ? 'OBLIVION • HUD' : 'SKYRIM SE • HUD';
+      }
+      if (gameSel && appData && Array.isArray(appData.installed_games) && appData.installed_games.length > 0) {
+        const currentVal = gId;
+        gameSel.innerHTML = appData.installed_games.map(g => {
+          const icon = g.game_id === 'oblivion' ? '🔥' : '🐉';
+          const status = g.installed ? '' : ' (Not Installed)';
+          return `<option value="${escapeHtml(g.game_id)}"${g.installed ? '' : ' disabled'}>${icon} ${escapeHtml(g.display_name)}${status}</option>`;
+        }).join('');
+        gameSel.value = currentVal;
+      }
+
+      const nexusSub = document.getElementById('nexus-scan-subtitle');
+      if (nexusSub) {
+        nexusSub.innerHTML = isOblivion
+          ? `Lodestone automatically checks every archive in <code>${modsFolder}</code> (<code>.rar</code>, <code>.7z</code>, <code>.zip</code>) for Oblivion traps (nested folders, Linux uppercase folder bugs, incompatible Skyrim BSA v105 / Form 44 plugins, and missing required masters) before installing.`
+          : `Lodestone automatically checks every archive in <code>${modsFolder}</code> (<code>.rar</code>, <code>.7z</code>, <code>.zip</code>) for 6 common Skyrim SE traps (nested folders, FOMOD branches, Linux uppercase folder bugs, Form 43 headers, and missing required mods) before installing.`;
+      }
+      const installAllBtn = document.getElementById('btn-install-all-nexus');
+      if (installAllBtn) {
+        installAllBtn.textContent = `✨ Install All Verified Mods from ${modsFolder}`;
+      }
+      const recHeading = document.getElementById('heading-nexus-recs');
+      if (recHeading) {
+        recHeading.textContent = `🎯 Smart Nexus Recommendations for Your Installed ${gName} Modlist`;
+      }
+      const archHeading = document.getElementById('heading-nexus-archives');
+      if (archHeading) {
+        archHeading.innerHTML = `🛡️ 7-Point "Will It Work?" Pre-Flight Verifier (Downloaded Archives in <code>${modsFolder}</code> &amp; Ready-Cache)`;
+      }
+      const recIntro = document.getElementById('records-intro-text');
+      if (recIntro) {
+        recIntro.innerHTML = `Normally in ${escapeHtml(gName)}, when two mods change the same weapon, character, or room, <strong>only the last mod wins</strong> and the other mod's features are lost. Lodestone combines them automatically—or you can click any box below to pick your favorite version.`;
+      }
+      const crashIntro = document.getElementById('crash-intro-text');
+      if (crashIntro) {
+        crashIntro.textContent = isOblivion
+          ? 'Lodestone checks your real TES IV: Oblivion install (OBSE, Oblivion.ini, 4GB LAA flag, plugins, and Proton logs) and tells you what is wrong in plain English.'
+          : 'Lodestone checks your real Skyrim SE install (SKSE64, mod files, load order, and crash logs) and tells you what is wrong in plain English.';
+      }
+      const launchTxt = document.getElementById('launch-btn-text');
+      if (launchTxt) {
+        launchTxt.textContent = isOblivion ? 'LAUNCH OBLIVION' : 'LAUNCH SKYRIM';
+      }
+      const filterInput = document.getElementById('mod-filter-input');
+      if (filterInput) {
+        filterInput.placeholder = isOblivion
+          ? 'Search by name or category (e.g. Shivering Isles, Knights, UOP)...'
+          : 'Search by name or category (e.g. Lighting, Perks, Lydia)...';
+      }
+      const crashDumpSum = document.getElementById('crash-log-details-summary');
+      if (crashDumpSum) {
+        crashDumpSum.textContent = isOblivion
+          ? '📋 View or Paste Raw Proton / Crash Log (Advanced)'
+          : '📋 View or Paste Raw CrashLogger Dump (Advanced)';
+      }
+      const realActive = viewMode === 'real' && appData && appData.real_skyrim;
+      const demoRuleBox = document.getElementById('demo-rule-builder');
+      if (demoRuleBox) demoRuleBox.style.display = realActive ? 'none' : '';
+      const demoVfsBox = document.getElementById('demo-vfs-details');
+      if (demoVfsBox) demoVfsBox.style.display = realActive ? 'none' : '';
+      const stageVfsBtn = document.getElementById('btn-stage-vfs-tab');
+      if (stageVfsBtn) stageVfsBtn.style.display = realActive ? 'none' : '';
+      const synthTabBtn = document.getElementById('btn-synthesize-tab');
+      if (synthTabBtn) {
+        synthTabBtn.textContent = '✨ Update Lodestone Patch';
+      }
+
+      if (viewMode === 'real' && appData && appData.real_skyrim) {
+        btn.textContent = `🎮 Viewing: Real ${gName} (${appData.real_skyrim.user_mods_count} Mods) — Click for Demo`;
+        resetBtn.style.display = 'none';
+      } else {
+        btn.textContent = `🧪 Viewing: Demo Sandbox — Click for Real ${gName}`;
+        resetBtn.style.display = 'inline-flex';
+      }
+    }
+
+    function isRealMode() {
+      return viewMode === 'real' && appData && appData.real_skyrim;
+    }
+
+    function showBanner(msg) {
+      const banner = document.getElementById('status-banner');
+      const text = document.getElementById('status-banner-text');
+      text.textContent = msg;
+      banner.classList.add('visible');
+    }
+
+    document.getElementById('status-banner-close').addEventListener('click', () => {
+      document.getElementById('status-banner').classList.remove('visible');
+    });
+
+    // Tab switching
+    for (const btn of document.querySelectorAll('.tab-btn')) {
+      btn.addEventListener('click', () => {
+        for (const b of document.querySelectorAll('.tab-btn')) {
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+        }
+        const targetId = btn.getAttribute('data-tab');
+        for (const panel of document.querySelectorAll('.tab-panel')) {
+          panel.classList.toggle('active', panel.id === targetId);
+        }
+      });
+    }
+
+    async function fetchWorkspace() {
+      try {
+        const res = await fetch('/api/workspace');
+        if (!res.ok) {
+          throw new Error('Server returned HTTP ' + res.status);
+        }
+        appData = await res.json();
+        if (!selectedFormId && appData.conflicts && appData.conflicts.record_conflicts && appData.conflicts.record_conflicts.length > 0) {
+          selectedFormId = '000139B5';
+        }
+        if (!selectedRealFormId && appData.real_skyrim && appData.real_skyrim.record_overlaps && appData.real_skyrim.record_overlaps.length > 0) {
+          selectedRealFormId = appData.real_skyrim.record_overlaps[0].form_id_hex;
+        }
+        updateModeButtonUI();
+        renderAll();
+      } catch (e) {
+        console.error('Failed to load workspace:', e);
+        showBanner('Error loading workspace: ' + e.message);
+      }
+    }
+
+    async function postAction(endpoint, payload = {}) {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.message) {
+        showBanner(data.message);
+      }
+      await fetchWorkspace();
+      return data;
+    }
+
+    function renderAll() {
+      if (!appData) return;
+      renderHeroAndCards();
+      renderUnifiedTab();
+      renderNexusTab();
+      renderRecordsTab();
+      renderSolverTab();
+      renderVfsTab();
+      initCrashPresetsIfNeeded();
+    }
+
+    function translateAlertToPlainEnglish(alert) {
+      if (alert.id === 'desync-dark-face-lydia') {
+        return {
+          badge: 'Visual Bug',
+          badgeClass: 'badge-warn',
+          cardClass: 'warn',
+          headline: 'Lydia will have a pitch-black face & mismatched hair in-game',
+          modsInvolved: 'Bijin Warmaidens  vs.  AI Overhaul',
+          why: 'Bijin Warmaidens gives Lydia a custom 3D face model, but AI Overhaul loads after it and resets her facial data back to default Skyrim.',
+          btnLabel: 'Keep Both (Bijin Face + Smarter AI)'
+        };
+      }
+      if (alert.id === 'desync-corrupt-nif-chandelier') {
+        return {
+          badge: 'Crash to Desktop',
+          badgeClass: 'badge-danger',
+          cardClass: '',
+          headline: 'Game will crash when walking through the doors of Dragonsreach',
+          modsInvolved: "JK's Skyrim  +  Lux Interior Lighting",
+          why: "JK's Skyrim includes a damaged 3D chandelier model that crashes the game engine as soon as Lux Lighting casts shadows on it.",
+          btnLabel: 'Repair Damaged Chandelier Model'
+        };
+      }
+      return {
+        badge: 'Quest Freeze',
+        badgeClass: 'badge-warn',
+        cardClass: 'warn',
+        headline: 'Bleak Falls Barrow quest will freeze when picking up the Dragonstone',
+        modsInvolved: 'MorrowLoot Ultimate  vs.  Unofficial Skyrim Patch',
+        why: 'MorrowLoot Ultimate bundles an old copy of the quest script that accidentally overwrites a critical bugfix from the Unofficial Patch.',
+        btnLabel: 'Restore Updated Unofficial Patch Script'
+      };
+    }
+
+    function renderHeroAndCards() {
+      const hero = document.getElementById('readiness-hero');
+      const heroHeadline = document.getElementById('hero-headline');
+      const heroSubtext = document.getElementById('hero-subtext');
+      const fixAllBtn = document.getElementById('btn-fix-all');
+
+      if (isRealMode()) {
+        const rs = appData.real_skyrim;
+        const gName = rs.game_display_name || activeGameDisplay();
+        const isOblivion = activeGameId() === 'oblivion';
+        const appId = isOblivion ? '22330' : '489830';
+        const issueCount = rs.issues.length;
+        const criticalCount = rs.issues.filter(i => i.severity === 'CRITICAL').length;
+        const loadOrderCount = rs.issues.filter(i => i.severity !== 'CRITICAL').length;
+
+        if (issueCount === 0) {
+          hero.classList.add('healthy');
+          heroHeadline.textContent = `✅ Your Steam ${gName} Modlist is Healthy & Ready to Play!`;
+          heroSubtext.textContent = `Scanned ${rs.total_records_scanned.toLocaleString()} binary TES4 records across ${rs.user_mods_count} user mods + ${rs.base_and_cc_count} official plugins. Backup saved at Plugins.txt.lodestone.bak.`;
+          fixAllBtn.textContent = '✓ Real Load Order Optimized';
+        } else {
+          hero.classList.remove('healthy');
+          heroHeadline.textContent = `⚠️ Found ${issueCount} Real Issues in Your Steam ${gName} Modlist`;
+          heroSubtext.textContent = `Live scan of ${rs.data_dir_path} (${rs.total_records_scanned.toLocaleString()} binary records across ${rs.user_mods_count} mods). Click "Fix My Load Order" to optimize Plugins.txt safely (with automatic backup).`;
+          fixAllBtn.textContent = '✨ Fix My Load Order Automatically';
+        }
+
+        const tabIssues = document.getElementById('tab-badge-issues');
+        tabIssues.textContent = issueCount === 0 ? '✓ Clean' : `${issueCount} Issues`;
+        tabIssues.className = 'badge ' + (issueCount === 0 ? 'badge-ok' : 'badge-danger');
+
+        const tabOverlaps = document.getElementById('tab-badge-overlaps');
+        tabOverlaps.textContent = `${rs.record_overlaps.length} Real Overlaps`;
+        tabOverlaps.className = 'badge badge-info';
+
+        const crashVal = document.getElementById('card-crash-val');
+        const crashNote = document.getElementById('card-crash-note');
+        if (criticalCount === 0) {
+          crashVal.innerHTML = `<span class="badge badge-ok">No Missing Masters ✓</span>`;
+          crashNote.textContent = 'All active plugins have their required masters available';
+        } else {
+          crashVal.innerHTML = `<span>${criticalCount} Missing Master(s)</span> <span class="badge badge-danger">Startup Crash Risk</span>`;
+          crashNote.textContent = 'Active plugin depends on an uninstalled master';
+        }
+
+        const bugsVal = document.getElementById('card-bugs-val');
+        const bugsNote = document.getElementById('card-bugs-note');
+        if (loadOrderCount === 0) {
+          bugsVal.innerHTML = `<span class="badge badge-ok">Optimal Order ✓</span>`;
+          bugsNote.textContent = isOblivion ? 'ESM -> Shivering Isles -> Knights -> User ESPs (mtime synced)' : 'Unofficial Patch, gameplay mods, and late-loaders verified';
+        } else {
+          bugsVal.innerHTML = `<span>${loadOrderCount} Order / Config Issue(s)</span> <span class="badge badge-warn">Needs Sort</span>`;
+          bugsNote.textContent = 'Load order or stale Plugins.txt entries need optimization';
+        }
+
+        const overlapVal = document.getElementById('card-overlap-val');
+        const overlapNote = document.getElementById('card-overlap-note');
+        overlapVal.innerHTML = `<span>${rs.record_overlaps.length} Shared Records</span> <span class="badge badge-info">Binary Scan</span>`;
+        overlapNote.textContent = `${rs.total_records_scanned.toLocaleString()} TES4 records scanned across your plugins`;
+
+        const baseLabel = isOblivion ? 'Base' : 'CC';
+        document.getElementById('card-mods-val').innerHTML = `<span>${rs.enabled_user_mods_count} / ${rs.user_mods_count} Active</span> <span class="badge badge-info">+${rs.base_and_cc_count} ${baseLabel}</span>`;
+        document.getElementById('card-mods-note').textContent = `Steam ${gName} (Proton AppID ${appId})`;
+        const topModsText = document.getElementById('top-mods-text');
+        if (topModsText) {
+          topModsText.textContent = `${rs.enabled_user_mods_count} / ${rs.user_mods_count} Mods`;
+        }
+        return;
+      }
+
+      const c = appData.conflicts;
+      const alerts = c.split_brain_alerts;
+      const hasChandelierCrash = alerts.some(a => a.id === 'desync-corrupt-nif-chandelier');
+      const crashRisks = (hasChandelierCrash ? 1 : 0) + c.deleted_hazards_count;
+      const bugRisks = alerts.filter(a => a.id !== 'desync-corrupt-nif-chandelier').length;
+      const overlapLosses = c.rule_of_one_losses_count;
+      const totalIssues = alerts.length + (overlapLosses > 0 ? 1 : 0);
+
+      // Update Hero Bar
+      if (totalIssues === 0 && c.deleted_hazards_count === 0) {
+        hero.classList.add('healthy');
+        heroHeadline.textContent = '✅ Your Game is Healthy & Ready to Play!';
+        heroSubtext.textContent = 'All 10 mods are sorted, overlapping features are combined, and zero crash hazards remain.';
+        fixAllBtn.textContent = '✓ All Issues Fixed';
+      } else {
+        hero.classList.remove('healthy');
+        heroHeadline.textContent = `⚠️ Found ${alerts.length + (overlapLosses > 0 ? 1 : 0)} Mod Conflicts That Will Cause Bugs or Crashes In-Game`;
+        heroSubtext.textContent = 'You do not need to dig through files or disable mods—click "Fix All Issues Automatically" to resolve everything in one step.';
+        fixAllBtn.textContent = '✨ Fix All Issues Automatically';
+      }
+
+      // Update Tab Badges
+      const tabIssues = document.getElementById('tab-badge-issues');
+      tabIssues.textContent = totalIssues === 0 ? '✓ Clean' : `${totalIssues} Issues`;
+      tabIssues.className = 'badge ' + (totalIssues === 0 ? 'badge-ok' : 'badge-danger');
+
+      const tabOverlaps = document.getElementById('tab-badge-overlaps');
+      tabOverlaps.textContent = overlapLosses === 0 ? '✓ Combined' : `${overlapLosses} Overlaps`;
+      tabOverlaps.className = 'badge ' + (overlapLosses === 0 ? 'badge-ok' : 'badge-warn');
+
+      // Card 1: Crash Protection
+      const crashVal = document.getElementById('card-crash-val');
+      const crashNote = document.getElementById('card-crash-note');
+      if (crashRisks === 0) {
+        crashVal.innerHTML = `<span class="badge badge-ok">Protected ✓</span>`;
+        crashNote.textContent = '3D models & Whiterun AI pathing verified clean';
+      } else {
+        crashVal.innerHTML = `<span>${crashRisks} Crash Risks</span> <span class="badge badge-danger">Needs Fix</span>`;
+        crashNote.textContent = 'Dragonsreach chandelier & Whiterun gate pathing';
+      }
+
+      // Card 2: Character & Quest Bugs
+      const bugsVal = document.getElementById('card-bugs-val');
+      const bugsNote = document.getElementById('card-bugs-note');
+      if (bugRisks === 0) {
+        bugsVal.innerHTML = `<span class="badge badge-ok">No Bugs ✓</span>`;
+        bugsNote.textContent = 'Lydia face model & quest scripts are in sync';
+      } else {
+        bugsVal.innerHTML = `<span>${bugRisks} Glitches</span> <span class="badge badge-warn">Needs Fix</span>`;
+        bugsNote.textContent = 'Lydia dark face bug & Dragonstone quest script';
+      }
+
+      // Card 3: Overlapping Mod Features
+      const overlapVal = document.getElementById('card-overlap-val');
+      const overlapNote = document.getElementById('card-overlap-note');
+      if (overlapLosses === 0) {
+        overlapVal.innerHTML = `<span class="badge badge-ok">All Combined ✓</span>`;
+        overlapNote.textContent = 'Smart Patch active — no mod features lost';
+      } else {
+        overlapVal.innerHTML = `<span>${overlapLosses} Overwritten</span> <span class="badge badge-warn">Can Combine</span>`;
+        overlapNote.textContent = 'Mods are erasing each other on weapons, armor & rooms';
+      }
+
+      // Card 4: Installed Mods
+      const enabledCount = appData.state.mods.filter(m => m.enabled).length;
+      document.getElementById('card-mods-val').innerHTML = `<span>${enabledCount} Mods Active</span> <span class="badge badge-info">Ready</span>`;
+      document.getElementById('card-mods-note').textContent = 'Ready to launch without messy game folder edits';
+      const topModsText = document.getElementById('top-mods-text');
+      if (topModsText) {
+        topModsText.textContent = `${enabledCount} / ${appData.state.mods.length} Mods`;
+      }
+    }
+
+    function renderUnifiedTab() {
+      const container = document.getElementById('plain-issues-container');
+      container.innerHTML = '';
+
+      if (isRealMode()) {
+        const rs = appData.real_skyrim;
+        for (const issue of rs.issues) {
+          const card = document.createElement('div');
+          const isWarn = issue.severity === 'WARN' || issue.severity === 'HIGH';
+          card.className = 'alert-card ' + (issue.severity === 'CRITICAL' ? '' : (isWarn ? 'warn' : ''));
+          const badgeClass = issue.severity === 'CRITICAL' ? 'badge-danger' : 'badge-warn';
+          card.innerHTML = `
+            <div>
+              <h3>
+                <span>${escapeHtml(issue.headline)}</span>
+                <span class="badge ${badgeClass}">${escapeHtml(issue.badge_text)}</span>
+              </h3>
+              <div class="conflict-versus" style="margin:0.55rem 0;">
+                <strong>Clashing Mods:</strong> <span>${escapeHtml(issue.mods_involved)}</span>
+              </div>
+              <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">${escapeHtml(issue.explanation)}</p>
+              <div class="tech-only" style="margin-top:0.45rem; font-size:0.76rem; color:var(--text-muted);">
+                <code>${escapeHtml(issue.technical_detail)}</code>
+              </div>
+            </div>
+          `;
+          const btnWrap = document.createElement('div');
+          btnWrap.style.display = 'flex';
+          btnWrap.style.flexWrap = 'wrap';
+          btnWrap.style.gap = '0.5rem';
+
+          const fixBtn = document.createElement('button');
+          fixBtn.type = 'button';
+          fixBtn.className = 'btn-synth';
+          fixBtn.textContent = '✓ ' + issue.fix_label;
+          fixBtn.addEventListener('click', () => postAction('/api/fix-real', { mode: issue.fix_action }));
+          btnWrap.appendChild(fixBtn);
+
+          if (issue.id.includes('lucien')) {
+            const nexusBtn = document.createElement('button');
+            nexusBtn.type = 'button';
+            nexusBtn.className = 'btn-primary';
+            nexusBtn.textContent = '➕ Or Install Lucien.esp from Nexus (#20035) to Make Patch Work';
+            nexusBtn.addEventListener('click', () => {
+              postAction('/api/nexus-install', {
+                archive_filename: 'Lucien - Fully Voiced Follower-20035-1-6-3.zip'
+              });
+            });
+            btnWrap.appendChild(nexusBtn);
+          }
+
+          card.appendChild(btnWrap);
+          container.appendChild(card);
+        }
+
+        if (container.children.length === 0) {
+          const cleanCard = document.createElement('div');
+          cleanCard.className = 'alert-card';
+          cleanCard.style.borderInlineStartColor = 'var(--lodestone-teal)';
+          cleanCard.innerHTML = `
+            <div>
+              <h3>
+                <span>Your Steam ${escapeHtml(activeGameDisplay())} Modlist is Optimized!</span>
+                <span class="badge badge-ok">100% Ready</span>
+              </h3>
+              <p style="margin:0.35rem 0 0; font-size:0.86rem; color:var(--text-muted);">
+                Load order, master dependencies, and Proton configuration verified clean. Backup saved at <code>Plugins.txt.lodestone.bak</code>.
+              </p>
+            </div>
+          `;
+          container.appendChild(cleanCard);
+        }
+
+        const demoWrap = document.getElementById('demo-mod-stack-wrap');
+        if (demoWrap) demoWrap.style.display = 'none';
+
+        const dashGrid = document.getElementById('dashboard-overview-grid');
+        if (dashGrid) {
+          const hub = appData.nexus_hub;
+          const archs = (hub && hub.verified_archives) || [];
+          const readyArchs = archs.filter(a => a.overall_verdict !== 'BLOCKED_UNSAFE').length;
+          const blockedArchs = archs.filter(a => a.overall_verdict === 'BLOCKED_UNSAFE').length;
+
+          const overlaps = rs.record_overlaps || [];
+          const patchedCount = overlaps.filter(ov =>
+            (ov.current_winner || '').toLowerCase() === 'lodestone_lodestone_patch.esp' ||
+            (ov.touching_plugins || []).some(tp => (tp.plugin_filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp')
+          ).length;
+          const patchActive = (rs.user_mods || []).some(
+            m => (m.filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp' && m.enabled
+          );
+
+          const doc = appData.doctor;
+          const docFindings = (doc && doc.findings) ? doc.findings.length : 0;
+
+          const byActualOrder = [...(rs.user_mods || [])].sort((a, b) => a.original_load_order - b.original_load_order);
+          const suggestedMoves = byActualOrder.filter((m, idx) => idx !== m.solved_load_order).length;
+
+          const cards = [
+            {
+              title: '📦 Nexus Mods & Verifier',
+              badge: blockedArchs > 0 ? `${blockedArchs} Blocked` : `${readyArchs} Verified`,
+              badgeCls: blockedArchs > 0 ? 'badge-danger' : 'badge-ok',
+              border: blockedArchs > 0 ? 'var(--danger-color)' : 'var(--neon-cyan)',
+              desc: `${archs.length} archive(s) scanned in Downloads/cache (${readyArchs} ready, ${blockedArchs} blocked). Live Nexus recommendations linked.`,
+              tab: 'tab-nexus',
+              btn: 'Open Nexus Mods →'
+            },
+            {
+              title: '🧬 Patch Synthesizer',
+              badge: patchActive ? `${patchedCount} Patched` : 'Not Built',
+              badgeCls: patchActive ? 'badge-ok' : 'badge-warn',
+              border: patchActive ? 'var(--ok-color)' : 'var(--warn-color)',
+              desc: patchActive
+                ? `Ostryx_Lodestone_Patch.esp is active at the bottom of Plugins.txt (${patchedCount} list overlaps merged).`
+                : 'Build Ostryx_Lodestone_Patch.esp to combine overlapping shop, loot, NPC, and form lists.',
+              tab: 'tab-records',
+              btn: 'Open Synthesizer →'
+            },
+            {
+              title: '🩺 Crash Doctor',
+              badge: docFindings === 0 ? 'Healthy ✓' : `${docFindings} Findings`,
+              badgeCls: docFindings === 0 ? 'badge-ok' : 'badge-warn',
+              border: docFindings === 0 ? 'var(--ok-color)' : 'var(--warn-color)',
+              desc: doc
+                ? `Skyrim ${doc.skyrim_runtime || 'SE'} • SKSE ${doc.skse_version || 'detected'} • ${docFindings} diagnostic item(s).`
+                : 'Inspects SKSE logs, Papyrus logs, Proton logs, and loose files.',
+              tab: 'tab-crash',
+              btn: 'Open Crash Doctor →'
+            },
+            {
+              title: '⚙️ Load Order Engine',
+              badge: suggestedMoves === 0 ? 'Optimal ✓' : `${suggestedMoves} Suggested`,
+              badgeCls: suggestedMoves === 0 ? 'badge-ok' : 'badge-warn',
+              border: suggestedMoves === 0 ? 'var(--ok-color)' : 'var(--warn-color)',
+              desc: `${rs.enabled_user_mods_count} / ${rs.user_mods_count} user plugins active in Plugins.txt. Edit load order here or in-game.`,
+              tab: 'tab-advanced',
+              btn: 'Open Engine →'
+            }
+          ];
+
+          dashGrid.innerHTML = '';
+          for (const c of cards) {
+            const card = document.createElement('div');
+            card.className = 'alert-card';
+            card.style.borderInlineStartColor = c.border;
+            card.innerHTML = `
+              <div>
+                <h3>
+                  <span>${escapeHtml(c.title)}</span>
+                  <span class="badge ${c.badgeCls}">${escapeHtml(c.badge)}</span>
+                </h3>
+                <p style="margin:0.4rem 0 0; font-size:0.84rem; color:var(--text-muted);">${escapeHtml(c.desc)}</p>
+              </div>
+              <div>
+                <button type="button" style="font-size:0.8rem; padding:0.35rem 0.75rem;">${escapeHtml(c.btn)}</button>
+              </div>
+            `;
+            card.querySelector('button').addEventListener('click', () => {
+              document.querySelector(`.sidebar-tab[data-tab="${c.tab}"]`)?.click();
+            });
+            dashGrid.appendChild(card);
+          }
+        }
+        return;
+      }
+
+      const demoWrap = document.getElementById('demo-mod-stack-wrap');
+      if (demoWrap) demoWrap.style.display = '';
+      const dashGrid = document.getElementById('dashboard-overview-grid');
+      if (dashGrid) dashGrid.innerHTML = '';
+
+      const c = appData.conflicts;
+      const alerts = c.split_brain_alerts;
+
+      for (const alert of alerts) {
+        const plain = translateAlertToPlainEnglish(alert);
+        const card = document.createElement('div');
+        card.className = 'alert-card ' + plain.cardClass;
+        card.innerHTML = `
+          <div>
+            <h3>
+              <span>${escapeHtml(plain.headline)}</span>
+              <span class="badge ${plain.badgeClass}">${escapeHtml(plain.badge)}</span>
+            </h3>
+            <div class="conflict-versus" style="margin:0.55rem 0;">
+              <strong>Clashing Mods:</strong> <span>${escapeHtml(plain.modsInvolved)}</span>
+            </div>
+            <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">${escapeHtml(plain.why)}</p>
+            <div class="tech-only" style="margin-top:0.45rem; font-size:0.76rem; color:var(--text-muted);">
+              <code>${escapeHtml(alert.asset_path)}</code> vs <code>${escapeHtml(alert.record_form_id)}</code>
+            </div>
+          </div>
+        `;
+        const fixBtn = document.createElement('button');
+        fixBtn.type = 'button';
+        fixBtn.className = 'btn-synth';
+        fixBtn.style.alignSelf = 'flex-start';
+        fixBtn.textContent = '✓ ' + plain.btnLabel;
+        fixBtn.addEventListener('click', () => handleRemediationAction(alert.fix_action));
+        card.appendChild(fixBtn);
+        container.appendChild(card);
+      }
+
+      // Also show a card if overlapping mods are erasing each other's features
+      if (c.rule_of_one_losses_count > 0 || c.deleted_hazards_count > 0) {
+        const overlapCard = document.createElement('div');
+        overlapCard.className = 'alert-card warn';
+        overlapCard.innerHTML = `
+          <div>
+            <h3>
+              <span>Mods are erasing each other's features on ${c.rule_of_one_losses_count} items &amp; locations</span>
+              <span class="badge badge-warn">Overlapping Features</span>
+            </h3>
+            <div class="conflict-versus" style="margin:0.55rem 0;">
+              <strong>Affected:</strong> <span>Ebony Blade, Daedric Armor, Lydia, Dragonsreach &amp; Whiterun Gate</span>
+            </div>
+            <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">
+              Right now, <strong>MorrowLoot</strong> is erasing <strong>Ordinator's</strong> perk bonuses on weapons and armor, and <strong>Lux Lighting</strong> is erasing <strong>JK's Skyrim</strong> furniture in Dragonsreach.
+            </p>
+          </div>
+        `;
+        const btnGroup = document.createElement('div');
+        btnGroup.style.display = 'flex';
+        btnGroup.style.gap = '0.5rem';
+        btnGroup.style.flexWrap = 'wrap';
+
+        const combineBtn = document.createElement('button');
+        combineBtn.type = 'button';
+        combineBtn.className = 'btn-synth';
+        combineBtn.textContent = '✓ Combine All Mod Features Automatically';
+        combineBtn.addEventListener('click', () => postAction('/api/synthesize'));
+
+        const reviewBtn = document.createElement('button');
+        reviewBtn.type = 'button';
+        reviewBtn.textContent = 'Review Overlaps Side-by-Side ➔';
+        reviewBtn.addEventListener('click', () => {
+          document.querySelector('[data-tab="tab-records"]').click();
+        });
+
+        btnGroup.appendChild(combineBtn);
+        btnGroup.appendChild(reviewBtn);
+        overlapCard.appendChild(btnGroup);
+        container.appendChild(overlapCard);
+      }
+
+      if (container.children.length === 0) {
+        const cleanCard = document.createElement('div');
+        cleanCard.className = 'alert-card';
+        cleanCard.style.borderInlineStartColor = 'var(--lodestone-teal)';
+        cleanCard.innerHTML = `
+          <div>
+            <h3>
+              <span>All Mod Conflicts &amp; Crash Risks Have Been Resolved!</span>
+              <span class="badge badge-ok">100% Healthy</span>
+            </h3>
+            <p style="margin:0.35rem 0 0; font-size:0.86rem; color:var(--text-muted);">
+              Your load order is sorted, damaged 3D models and outdated scripts are repaired, and <strong>Ostryx_Lodestone_Patch.esp</strong> is combining all overlapping mod features seamlessly.
+            </p>
+          </div>
+        `;
+        container.appendChild(cleanCard);
+      }
+
+      // Render Clean Mod List Table
+      const filterText = (document.getElementById('mod-filter-input').value || '').toLowerCase();
+      const tbody = document.getElementById('mod-stack-tbody');
+      tbody.innerHTML = '';
+
+      const modsSorted = [...appData.state.mods].sort((a, b) => a.vfs_priority - b.vfs_priority);
+      const parsedMap = new Map();
+      for (const p of appData.conflicts.parsed_plugins) {
+        parsedMap.set(p.filename, p);
+      }
+
+      for (const m of modsSorted) {
+        const hay = `${m.name} ${m.plugin_file || ''} ${m.category} ${m.notes}`.toLowerCase();
+        if (filterText && !hay.includes(filterText)) continue;
+
+        const tr = document.createElement('tr');
+        const pInfo = m.plugin_file ? parsedMap.get(m.plugin_file) : null;
+        const hasAlert = alerts.some(a => a.vfs_winner_mod.includes(m.name) || a.plugin_winner === m.plugin_file);
+
+        const th = document.createElement('th');
+        th.innerHTML = `
+          <label class="checkbox-label" style="display:flex; align-items:center; gap:0.55rem; cursor:pointer;">
+            <input type="checkbox" class="visually-hidden" ${m.enabled ? 'checked' : ''} data-mod-id="${escapeHtml(m.id)}">
+            <span>${escapeHtml(m.name)}</span>
+          </label>
+          <div style="font-size:0.75rem; color:var(--text-muted); font-weight:400; margin-top:0.15rem;">
+            v${escapeHtml(m.version)} by ${escapeHtml(m.author)}
+          </div>
+        `;
+        th.querySelector('input').addEventListener('change', (e) => {
+          postAction('/api/toggle-mod', { mod_id: m.id, enabled: e.target.checked });
+        });
+        tr.appendChild(th);
+
+        const tdCat = document.createElement('td');
+        tdCat.innerHTML = `<span class="badge badge-purple">${escapeHtml(m.category)}</span>`;
+        tr.appendChild(tdCat);
+
+        const tdNotes = document.createElement('td');
+        tdNotes.style.color = 'var(--text-muted)';
+        tdNotes.textContent = m.notes;
+        tr.appendChild(tdNotes);
+
+        const tdStatus = document.createElement('td');
+        if (hasAlert) {
+          tdStatus.innerHTML = `<span class="badge badge-danger">Needs Attention Above</span>`;
+        } else {
+          tdStatus.innerHTML = `<span class="badge badge-ok">✓ Working Smoothly</span>`;
+        }
+        tr.appendChild(tdStatus);
+
+        const tdTech = document.createElement('td');
+        tdTech.className = 'tech-only';
+        tdTech.innerHTML = `
+          <span class="mono">VFS #${m.vfs_priority} | Slot #${m.load_order ?? '-'}</span>
+        `;
+        if (pInfo) {
+          const btnInspect = document.createElement('button');
+          btnInspect.type = 'button';
+          btnInspect.style.padding = '0.2rem 0.5rem';
+          btnInspect.style.fontSize = '0.75rem';
+          btnInspect.textContent = 'Hex / TES4';
+          btnInspect.addEventListener('click', () => openPluginInspector(pInfo));
+          tdTech.appendChild(btnInspect);
+        }
+        tr.appendChild(tdTech);
+
+        tbody.appendChild(tr);
+      }
+
+      if (appData.conflicts.synthesis_patch_active) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <th>
+            <span style="color:var(--ok-color);">✨ Lodestone Smart Patch</span>
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:400;">Automatically generated by Lodestone</div>
+          </th>
+          <td><span class="badge badge-info">Auto-Merger</span></td>
+          <td style="color:var(--text-muted);">Combines weapon perks, armor stats, Lydia's appearance, and Dragonsreach lighting so all mods work together</td>
+          <td><span class="badge badge-ok">✓ Active</span></td>
+          <td class="tech-only"><span class="mono">Ostryx_Lodestone_Patch.esp</span></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById('mod-filter-input').addEventListener('input', () => {
+      if (appData) renderUnifiedTab();
+    });
+
+    function openPluginInspector(plugin) {
+      const dialog = document.getElementById('plugin-inspector-dialog');
+      document.getElementById('inspector-dialog-title').textContent =
+        `Technical Plugin Inspector — ${plugin.filename} (${plugin.file_size_bytes} bytes)`;
+      const body = document.getElementById('inspector-dialog-body');
+      body.innerHTML = `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-block-end:0.85rem; font-size:0.84rem;">
+          <div><strong>Mod Name:</strong> ${escapeHtml(plugin.mod_name)}</div>
+          <div><strong>Author:</strong> ${escapeHtml(plugin.author)}</div>
+          <div><strong>Required Masters:</strong> ${plugin.masters.length ? escapeHtml(plugin.masters.join(', ')) : 'None (Base Game Master)'}</div>
+          <div><strong>Plugin Type:</strong> ${plugin.is_esm ? 'Master (ESM) ' : ''}${plugin.is_esl ? 'Light Plugin (ESL)' : 'Standard Plugin (ESP)'}</div>
+        </div>
+        <div style="font-size:0.8rem; font-weight:700; margin-block-end:0.25rem;">Raw 64-Byte Binary Header (On Disk):</div>
+        <pre class="code-block" tabindex="0"><code>${escapeHtml(plugin.header_hex_preview)}</code></pre>
+      `;
+      dialog.showModal();
+    }
+
+    function renderNexusTab() {
+      const hub = appData.nexus_hub;
+      if (!hub) return;
+
+      const safeCount = hub.verified_archives.filter(a => a.overall_verdict !== 'BLOCKED_UNSAFE').length;
+      const nexusBadge = document.getElementById('tab-badge-nexus');
+      if (nexusBadge) {
+        nexusBadge.textContent = `${safeCount} Verified`;
+      }
+
+      const recGrid = document.getElementById('nexus-recommendations-grid');
+      recGrid.innerHTML = '';
+
+      for (const rec of hub.recommendations) {
+        const card = document.createElement('div');
+        card.className = 'alert-card ' + (rec.urgency_level === 'critical' ? '' : 'warn');
+        if (rec.is_already_installed) {
+          card.style.borderInlineStartColor = 'var(--lodestone-teal)';
+        }
+        const badgeCls = rec.is_already_installed
+          ? 'badge-ok'
+          : (rec.urgency_level === 'critical' ? 'badge-danger' : 'badge-info');
+
+        card.innerHTML = `
+          <div>
+            <h3>
+              <span>${escapeHtml(rec.title)}</span>
+              <span class="badge ${badgeCls}">${escapeHtml(rec.urgency_badge)}</span>
+            </h3>
+            <div class="conflict-versus" style="margin:0.55rem 0;">
+              <strong>Nexus Mod #${escapeHtml(rec.nexus_mod_id)}</strong> • <span>by ${escapeHtml(rec.author)} (${escapeHtml(rec.category)})</span>
+            </div>
+            <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">${escapeHtml(rec.why_for_your_modlist)}</p>
+          </div>
+        `;
+
+        const btnRow = document.createElement('div');
+        btnRow.style.display = 'flex';
+        btnRow.style.flexWrap = 'wrap';
+        btnRow.style.gap = '0.5rem';
+
+        if (!rec.is_already_installed) {
+          if (rec.archive_filename_in_cache) {
+            const instBtn = document.createElement('button');
+            instBtn.type = 'button';
+            instBtn.className = 'btn-synth';
+            instBtn.textContent = '✨ Verify & Install Ready-Package Now';
+            instBtn.addEventListener('click', () => {
+              postAction('/api/nexus-install', { archive_filename: rec.archive_filename_in_cache });
+            });
+            btnRow.appendChild(instBtn);
+          }
+        } else if (rec.archive_filename_in_cache) {
+          const uninstBtn = document.createElement('button');
+          uninstBtn.type = 'button';
+          uninstBtn.textContent = '🗑 Uninstall Cleanly';
+          uninstBtn.addEventListener('click', () => {
+            postAction('/api/nexus-uninstall', { archive_filename: rec.archive_filename_in_cache });
+          });
+          btnRow.appendChild(uninstBtn);
+        }
+
+        const linkEl = document.createElement('a');
+        linkEl.href = rec.nexus_url;
+        linkEl.target = '_blank';
+        linkEl.rel = 'noopener noreferrer';
+        linkEl.style.cssText = 'display:inline-flex; align-items:center; padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text-primary); text-decoration:none; font-size:0.83rem; font-weight:600;';
+        linkEl.textContent = '🔗 Open on Nexus Mods ↗';
+        btnRow.appendChild(linkEl);
+
+        card.appendChild(btnRow);
+        recGrid.appendChild(card);
+      }
+
+      const archGrid = document.getElementById('nexus-archives-grid');
+      archGrid.innerHTML = '';
+
+      const pendingArchives = hub.verified_archives.filter(a => !a.is_installed && !a.is_stashed);
+      const doneArchives = hub.verified_archives.filter(a => a.is_installed || a.is_stashed);
+
+      if (pendingArchives.length === 0) {
+        const emptyFolder = activeGameId() === 'oblivion' ? '~/Downloads/Oblivion-Mods' : '~/Downloads/Skyrim-Mods';
+        const emptyCard = document.createElement('div');
+        emptyCard.className = 'alert-card';
+        emptyCard.style.borderInlineStartColor = 'var(--ok-color)';
+        emptyCard.innerHTML = `
+          <div>
+            <h3>
+              <span>${doneArchives.length > 0 ? 'All Downloaded Archives Are Installed or Stashed ✓' : 'No Downloaded Archives Found Yet'}</span>
+              <span class="badge badge-info">${escapeHtml(activeGameDisplay())}</span>
+            </h3>
+            <p style="margin:0.35rem 0 0; font-size:0.86rem; color:var(--text-muted);">
+              ${doneArchives.length > 0
+                ? `You have ${doneArchives.length} installed/stashed archive(s) tucked into the collapsed Archive Library section below.`
+                : `Save any <code>.zip</code>, <code>.7z</code>, or <code>.rar</code> mod archives for <strong>${escapeHtml(activeGameDisplay())}</strong> into <code>${emptyFolder}</code> and refresh or click <strong>Re-check</strong>.`}
+            </p>
+          </div>
+        `;
+        archGrid.appendChild(emptyCard);
+      }
+
+      const buildArchiveCard = (arch) => {
+        const card = document.createElement('div');
+        card.className = 'alert-card';
+        const isBlocked = arch.overall_verdict === 'BLOCKED_UNSAFE';
+        card.style.borderInlineStartColor = isBlocked ? 'var(--danger-color)' : 'var(--lodestone-teal)';
+
+        const badgeCls = isBlocked ? 'badge-danger' : 'badge-ok';
+
+        const checksHtml = arch.checks.map(c => {
+          const icon = c.status === 'PASS' ? '✓' : (c.status === 'AUTO_FIXED' ? '✨ Auto-Fixed' : (c.status === 'WARN' ? '⚠️' : '⛔ Failed'));
+          const bCls = c.status === 'FAIL' ? 'badge-danger' : (c.status === 'AUTO_FIXED' ? 'badge-info' : 'badge-ok');
+          return `
+            <div style="display:flex; flex-direction:column; gap:0.2rem; padding:0.5rem 0.7rem; background:var(--bg-elevated); border-radius:6px; border:1px solid var(--border-subtle);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                <strong style="font-size:0.83rem;">${escapeHtml(c.check_name)}</strong>
+                <span class="badge ${bCls}">${escapeHtml(icon)}</span>
+              </div>
+              <div style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(c.plain_explanation)}</div>
+              <div class="tech-only mono" style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(c.technical_detail)}</div>
+            </div>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div>
+            <h3>
+              <span>${escapeHtml(arch.mod_display_name)} <code style="font-weight:400; color:var(--text-muted);">(${escapeHtml(arch.archive_filename)})</code></span>
+              <span class="badge ${badgeCls}">${escapeHtml(arch.verdict_badge)}</span>
+            </h3>
+            <p style="margin:0.35rem 0 0.7rem; font-size:0.85rem; color:var(--text-muted);">
+              ${escapeHtml(arch.summary)}
+            </p>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:0.55rem;">
+              ${checksHtml}
+            </div>
+          </div>
+        `;
+
+        const actionRow = document.createElement('div');
+        actionRow.style.display = 'flex';
+        actionRow.style.flexWrap = 'wrap';
+        actionRow.style.alignItems = 'center';
+        actionRow.style.justifyContent = 'space-between';
+        actionRow.style.gap = '0.6rem';
+        actionRow.style.marginTop = '0.35rem';
+
+        const btnGroup = document.createElement('div');
+        btnGroup.style.display = 'flex';
+        btnGroup.style.gap = '0.5rem';
+
+        if (isBlocked) {
+          const blockedBtn = document.createElement('button');
+          blockedBtn.type = 'button';
+          blockedBtn.className = 'btn-danger';
+          blockedBtn.textContent = '⛔ Test Blocked Install (Lodestone Will Protect Your Game)';
+          blockedBtn.addEventListener('click', () => {
+            postAction('/api/nexus-install', { archive_filename: arch.archive_filename });
+          });
+          btnGroup.appendChild(blockedBtn);
+        } else if (arch.is_installed) {
+          const unBtn = document.createElement('button');
+          unBtn.type = 'button';
+          unBtn.textContent = `✓ Installed in ${activeGameId() === 'oblivion' ? 'Oblivion' : 'Skyrim SE'} — Click to Uninstall Cleanly`;
+          unBtn.addEventListener('click', () => {
+            postAction('/api/nexus-uninstall', { archive_filename: arch.archive_filename });
+          });
+          btnGroup.appendChild(unBtn);
+        } else {
+          const instBtn = document.createElement('button');
+          instBtn.type = 'button';
+          instBtn.className = 'btn-synth';
+          instBtn.textContent = `✨ Verify & Install into ${activeGameId() === 'oblivion' ? 'Oblivion' : 'Skyrim SE'}`;
+          instBtn.addEventListener('click', () => {
+            postAction('/api/nexus-install', { archive_filename: arch.archive_filename });
+          });
+          btnGroup.appendChild(instBtn);
+        }
+
+        if (!arch.is_stashed) {
+          const stashBtn = document.createElement('button');
+          stashBtn.type = 'button';
+          stashBtn.textContent = '📦 Stash in Library';
+          stashBtn.title = 'Move archive to Lodestone\'s archive_library/ so Missing Masters & Crash Doctor can still use it without cluttering this list';
+          stashBtn.addEventListener('click', () => {
+            postAction('/api/nexus-stash', { archive_filename: arch.archive_filename });
+          });
+          btnGroup.appendChild(stashBtn);
+        }
+
+        if (Array.isArray(arch.resolvable_missing_masters)) {
+          for (const rm of arch.resolvable_missing_masters) {
+            if (rm.found_in_archive && rm.archive_entry_path) {
+              const extBtn = document.createElement('button');
+              extBtn.type = 'button';
+              extBtn.className = 'btn-synth';
+              extBtn.textContent = `📦 Extract ${rm.missing_master} from ${rm.found_in_archive}`;
+              extBtn.addEventListener('click', () => {
+                postAction('/api/resolve-missing-master', {
+                  archive_filename: rm.found_in_archive,
+                  entry_path: rm.archive_entry_path,
+                  master_name: rm.missing_master
+                });
+              });
+              btnGroup.appendChild(extBtn);
+            }
+          }
+        }
+
+        if (Array.isArray(arch.missing_master_links)) {
+          for (const [lbl, url] of arch.missing_master_links) {
+            const reqLink = document.createElement('a');
+            reqLink.href = url;
+            reqLink.target = '_blank';
+            reqLink.rel = 'noopener noreferrer';
+            reqLink.style.cssText = 'display:inline-flex; align-items:center; padding:0.4rem 0.75rem; border-radius:6px; border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text-primary); text-decoration:none; font-size:0.8rem; font-weight:600;';
+            reqLink.textContent = `🔗 ${lbl} ↗`;
+            btnGroup.appendChild(reqLink);
+          }
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-danger';
+        delBtn.textContent = '🗑 Delete Completely';
+        delBtn.title = 'Uninstall any tracked files from Data/ and delete this archive from Downloads & Lodestone cache';
+        delBtn.addEventListener('click', () => {
+          const ok = window.confirm(
+            `Delete "${arch.archive_filename}" completely?\n\nThis will uninstall any tracked files from the game's Data/ folder and permanently delete the archive from Downloads and Lodestone's cache.`
+          );
+          if (ok) {
+            postAction('/api/nexus-delete', { archive_filename: arch.archive_filename });
+          }
+        });
+        btnGroup.appendChild(delBtn);
+
+        actionRow.appendChild(btnGroup);
+        card.appendChild(actionRow);
+        return card;
+      };
+
+      for (const arch of pendingArchives) {
+        archGrid.appendChild(buildArchiveCard(arch));
+      }
+
+      if (doneArchives.length > 0) {
+        const details = document.createElement('details');
+        details.className = 'proof-details';
+        details.style.marginTop = '0.75rem';
+        details.innerHTML = `<summary style="font-weight:700; font-size:0.9rem;">📦 Installed &amp; Stashed Archives (${doneArchives.length}) — Click to expand</summary>`;
+        const inner = document.createElement('div');
+        inner.style.cssText = 'display:flex; flex-direction:column; gap:0.85rem; margin-top:0.85rem;';
+        for (const arch of doneArchives) {
+          inner.appendChild(buildArchiveCard(arch));
+        }
+        details.appendChild(inner);
+        archGrid.appendChild(details);
+      }
+    }
+
+    let synthLastLogLines = [];
+    let synthPendingWinners = {};
+
+    function appendSynthLog(line) {
+      synthLastLogLines.push(line);
+      if (synthLastLogLines.length > 40) synthLastLogLines.shift();
+      const el = document.getElementById('synth-console-log');
+      if (el) {
+        el.textContent = synthLastLogLines.join('\n');
+        el.scrollTop = el.scrollHeight;
+      }
+    }
+
+    let synthMissingMastersCache = null;
+    async function refreshSynthMissingMasters() {
+      const panel = document.getElementById('synth-missing-masters-panel');
+      if (!panel) return;
+      if (!isRealMode()) {
+        panel.innerHTML = '';
+        return;
+      }
+      try {
+        const res = await fetch('/api/missing-masters');
+        const items = await res.json();
+        synthMissingMastersCache = items;
+        if (!Array.isArray(items) || items.length === 0) {
+          panel.innerHTML = '';
+          return;
+        }
+        panel.innerHTML = '';
+        for (const item of items) {
+          const card = document.createElement('div');
+          card.className = 'alert-card ' + (item.found_in_archive ? 'warn' : 'critical-glow');
+          card.style.marginBottom = '0.65rem';
+          const reqList = (item.required_by || []).join(', ');
+          if (item.found_in_archive && item.archive_entry_path) {
+            card.innerHTML = `
+              <div>
+                <h3>
+                  <span>Missing Master Found in Downloads: <code>${escapeHtml(item.missing_master)}</code></span>
+                  <span class="badge badge-warn">Ready to Extract</span>
+                </h3>
+                <p style="margin:0.3rem 0 0; font-size:0.84rem; color:var(--text-muted);">
+                  Required by: <code>${escapeHtml(reqList)}</code> • Found inside <strong>${escapeHtml(item.found_in_archive)}</strong>.
+                </p>
+              </div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button type="button" class="btn-synth btn-extract-master">📦 Extract &amp; Merge Into Lodestone Patch</button>
+              </div>
+            `;
+            card.querySelector('.btn-extract-master').addEventListener('click', async () => {
+              appendSynthLog(`Extracting ${item.missing_master} from ${item.found_in_archive}...`);
+              const r = await fetch('/api/resolve-missing-master', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  archive_filename: item.found_in_archive,
+                  entry_path: item.archive_entry_path,
+                  master_name: item.missing_master
+                })
+              });
+              const j = await r.json();
+              appendSynthLog((j.ok ? '✓ ' : '⚠ ') + (j.message || 'Done'));
+              const synthDetails = document.getElementById('synth-collapsible-panel');
+              if (synthDetails) {
+                synthDetails.dataset.userToggled = '1';
+                synthDetails.open = true;
+              }
+              appendSynthLog('Review your options above and click "Update Lodestone Patch" to finalize.');
+              await loadState();
+            });
+          } else {
+            card.innerHTML = `
+              <div>
+                <h3>
+                  <span>Missing Master Not Found Locally: <code>${escapeHtml(item.missing_master)}</code></span>
+                  <span class="badge badge-danger">Download Needed</span>
+                </h3>
+                <p style="margin:0.3rem 0 0; font-size:0.84rem; color:var(--text-muted);">
+                  Required by: <code>${escapeHtml(reqList)}</code>. ${escapeHtml(item.hint || 'Not found in ~/Downloads/Skyrim-Mods or archive_library/.')}
+                </p>
+              </div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <a href="${escapeHtml(item.nexus_search_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; padding:0.4rem 0.8rem; border-radius:6px; border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text-primary); text-decoration:none; font-size:0.82rem; font-weight:600;">🔍 ${escapeHtml(item.recommended_mod_label || 'Find on Nexus Mods')} ↗</a>
+              </div>
+            `;
+          }
+          panel.appendChild(card);
+        }
+      } catch (_) {}
+    }
+
+    function renderRecordsTab() {
+      refreshSynthMissingMasters();
+      const bannerEl = document.getElementById('synth-patch-status-banner');
+      const choicesEl = document.getElementById('synth-gameplay-choices');
+      const logEl = document.getElementById('synth-console-log');
+      const demoWrap = document.getElementById('demo-records-wrap');
+      if (bannerEl) bannerEl.innerHTML = '';
+
+      if (isRealMode()) {
+        if (demoWrap) demoWrap.style.display = 'none';
+        const overlaps = appData.real_skyrim.record_overlaps || [];
+        const isPatchedOv = (ov) =>
+          (ov.current_winner || '').toLowerCase() === 'lodestone_lodestone_patch.esp' ||
+          (ov.touching_plugins || []).some(tp => (tp.plugin_filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp');
+        const patchedCount = overlaps.filter(isPatchedOv).length;
+        const containerTypes = new Set(['WRLD', 'CELL', 'NAVI']);
+        const gameplayConflicts = overlaps.filter(ov => !isPatchedOv(ov) && !containerTypes.has(ov.rec_type));
+        const containerCount = overlaps.filter(ov => !isPatchedOv(ov) && containerTypes.has(ov.rec_type)).length;
+        const patchMod = (appData.real_skyrim.user_mods || []).find(
+          m => (m.filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp'
+        );
+
+        document.getElementById('record-count-pill').textContent = patchedCount > 0
+          ? `${patchedCount} Patched • ${gameplayConflicts.length} Choices`
+          : `${overlaps.length} Overlaps`;
+        const sideBadge = document.getElementById('tab-badge-overlaps');
+        if (sideBadge) {
+          if (patchMod && patchMod.enabled && patchedCount > 0) {
+            sideBadge.textContent = `${patchedCount} Patched`;
+            sideBadge.className = 'badge badge-ok';
+          } else {
+            sideBadge.textContent = `${overlaps.length} Overlaps`;
+            sideBadge.className = 'badge badge-warn';
+          }
+        }
+        const synthDetails = document.getElementById('synth-collapsible-panel');
+        const synthSummary = document.getElementById('synth-collapsible-summary');
+        if (synthSummary) {
+          synthSummary.textContent = (patchMod && patchMod.enabled && patchedCount > 0)
+            ? `✓ Patch Built — ${patchedCount} Patch(es) Done (Click to expand options or rebuild)`
+            : '⚙️ Patch Options & Conflict Choices';
+        }
+        if (synthDetails && patchMod && patchMod.enabled && patchedCount > 0 && !synthDetails.dataset.userToggled) {
+          synthDetails.open = false;
+        }
+
+        if (bannerEl) {
+          if (patchMod && patchMod.enabled) {
+            bannerEl.innerHTML = `
+              <div class="alert-card" style="border-inline-start-color:var(--ok-color); padding:0.7rem 0.95rem;">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+                  <strong>✓ <code>Ostryx_Lodestone_Patch.esp</code> is active in your load order</strong>
+                  <span class="badge badge-ok">${patchedCount} List(s) Patched</span>
+                </div>
+              </div>
+            `;
+          } else {
+            bannerEl.innerHTML = `
+              <div class="alert-card warn" style="padding:0.7rem 0.95rem;">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+                  <strong>No active <code>Ostryx_Lodestone_Patch.esp</code> found yet</strong>
+                  <span class="badge badge-warn">Not Built</span>
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        if (synthLastLogLines.length === 0) {
+          synthLastLogLines = [
+            `Lodestone Patch Synthesizer — ${activeGameDisplay()}`,
+            `Scanned ${appData.real_skyrim.user_mods_count} user plugins.`,
+            `Auto-mergeable lists: ${patchedCount} | Gameplay conflict choices: ${gameplayConflicts.length} | Worldspace/cell containers: ${containerCount} (handled by load order).`,
+            patchMod && patchMod.enabled
+              ? 'Status: Ostryx_Lodestone_Patch.esp is active at the bottom of Plugins.txt.'
+              : 'Status: Ready. Choose your options above and click "Update Lodestone Patch".'
+          ];
+        }
+        if (logEl) logEl.textContent = synthLastLogLines.join('\n');
+
+        if (choicesEl) {
+          if (gameplayConflicts.length === 0) {
+            choicesEl.innerHTML = `
+              <div style="font-weight:700; font-size:0.9rem;">2. Gameplay Conflict Choices</div>
+              <div style="font-size:0.83rem; color:var(--text-muted); margin-top:0.3rem;">
+                ✓ No gameplay/perk/spell conflicts need manual selection (${containerCount} worldspace/cell containers are handled automatically by your load order).
+              </div>
+            `;
+          } else {
+            const isTechnicalField = (k, v) => {
+              const ks = String(k || '');
+              const vs = String(v || '');
+              return /Binary Data|Reference \/ Value|^[A-Z0-9]{4}\b/.test(ks) || /0x[0-9A-Fa-f]{6,}/.test(vs);
+            };
+            const groupsHtml = gameplayConflicts.map((ov, gIdx) => {
+              const selectedWin = (synthPendingWinners[ov.form_id_hex]?.winner || ov.current_winner || '').toLowerCase();
+              const radiosHtml = (ov.touching_plugins || []).map((tp) => {
+                const pLow = (tp.plugin_filename || '').toLowerCase();
+                const isEsm = pLow.endsWith('.esm');
+                const checked = pLow === selectedWin ? 'checked' : '';
+                const disabled = isEsm ? 'disabled' : '';
+                const descPair = (tp.summary_fields || []).find(([k]) => k === 'Description');
+                const descText = descPair && descPair[1] && descPair[1] !== '00'
+                  ? descPair[1]
+                  : '';
+                const otherFriendly = (tp.summary_fields || [])
+                  .filter(([k, v]) => k !== 'Description' && k !== 'Display Name' && !isTechnicalField(k, v))
+                  .map(([k, v]) => `${k}: ${v}`)
+                  .join(' • ');
+                const note = descText || otherFriendly || (isEsm ? 'Base master file (loads first)' : tp.plugin_filename);
+                return `
+                  <label style="display:flex; align-items:flex-start; gap:0.5rem; padding:0.4rem 0.55rem; border-radius:6px; background:var(--bg-elevated); cursor:${isEsm ? 'not-allowed' : 'pointer'}; opacity:${isEsm ? '0.65' : '1'};">
+                    <input type="radio" name="synth-choice-${gIdx}" value="${escapeHtml(tp.plugin_filename)}" data-fid="${escapeHtml(ov.form_id_hex)}" data-cur="${escapeHtml(ov.current_winner)}" ${checked} ${disabled} style="margin-top:0.2rem;">
+                    <div style="font-size:0.83rem;">
+                      <div><strong>${escapeHtml(tp.mod_display_name)}</strong> <span style="color:var(--text-muted); font-size:0.76rem;">(${escapeHtml(tp.plugin_filename)})</span></div>
+                      <div style="color:var(--text-muted); font-size:0.79rem; margin-top:0.1rem;">${escapeHtml(note)}</div>
+                    </div>
+                  </label>
+                `;
+              }).join('');
+
+              return `
+                <div style="margin-top:0.65rem; padding:0.65rem 0.75rem; border:1px solid var(--border-subtle); border-radius:8px; background:var(--bg-card);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
+                    <strong style="font-size:0.86rem;">${escapeHtml(ov.display_name)}</strong>
+                    <span class="badge badge-info">${escapeHtml(ov.friendly_type)}</span>
+                  </div>
+                  <div style="display:flex; flex-direction:column; gap:0.35rem;">
+                    ${radiosHtml}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            choicesEl.innerHTML = `
+              <div style="font-weight:700; font-size:0.9rem;">2. Gameplay Conflict Choices (${gameplayConflicts.length})</div>
+              <div style="font-size:0.81rem; color:var(--text-muted); margin-top:0.2rem;">
+                Pick which version you want for any overlapping perks, quests, or spells below, then click <strong>Update Lodestone Patch</strong>. (${containerCount} worldspace/cell containers are omitted because they don't need manual picking.)
+              </div>
+              ${groupsHtml}
+            `;
+
+            choicesEl.querySelectorAll('input[type="radio"]').forEach(radio => {
+              radio.addEventListener('change', () => {
+                const fid = radio.getAttribute('data-fid');
+                const cur = radio.getAttribute('data-cur');
+                synthPendingWinners[fid] = { winner: radio.value, current: cur };
+              });
+            });
+          }
+        }
+        return;
+      }
+
+      if (demoWrap) demoWrap.style.display = '';
+      if (choicesEl) choicesEl.innerHTML = '';
+      if (logEl) {
+        logEl.textContent = 'Demo Mode active: select items below or click Update Lodestone Patch.';
+      }
+
+      const records = appData.conflicts.record_conflicts;
+      document.getElementById('record-count-pill').textContent = `${records.length} Items`;
+
+      const listEl = document.getElementById('record-list-items');
+      listEl.innerHTML = '';
+
+      for (const rec of records) {
+        const friendly = FRIENDLY_RECORDS[rec.form_id_hex] || {
+          title: rec.full_name || rec.editor_id,
+          category: rec.rec_type
+        };
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'record-item-btn';
+        btn.setAttribute('aria-current', rec.form_id_hex === selectedFormId ? 'true' : 'false');
+
+        let sevBadge = '<span class="badge badge-ok">No Conflict</span>';
+        if (rec.conflict_severity === 'DeletedNavmeshHazard') {
+          sevBadge = '<span class="badge badge-danger">Crash Risk</span>';
+        } else if (rec.conflict_severity === 'RuleOfOneConflict') {
+          sevBadge = '<span class="badge badge-warn">Mods Overlap</span>';
+        } else if (rec.conflict_severity === 'ResolvedBySynthesis') {
+          sevBadge = '<span class="badge badge-ok">Combined ✓</span>';
+        }
+
+        btn.innerHTML = `
+          <div style="display:flex; width:100%; justify-content:space-between; align-items:center; gap:0.4rem;">
+            <strong style="font-size:0.88rem;">${escapeHtml(friendly.title)}</strong>
+            ${sevBadge}
+          </div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">
+            ${escapeHtml(friendly.category)} • Touched by ${rec.participating_plugins.length} mods
+          </div>
+          <span class="tech-only mono" style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(rec.rec_type)}:${escapeHtml(rec.form_id_hex)} (${escapeHtml(rec.editor_id)})</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectedFormId = rec.form_id_hex;
+          renderRecordsTab();
+        });
+        listEl.appendChild(btn);
+      }
+
+      const activeRec = records.find(r => r.form_id_hex === selectedFormId) || records[0];
+      if (!activeRec) return;
+
+      const friendlyActive = FRIENDLY_RECORDS[activeRec.form_id_hex] || {
+        title: activeRec.full_name,
+        category: activeRec.rec_type
+      };
+
+      document.getElementById('record-diff-caption').innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+          <span>${escapeHtml(friendlyActive.title)} <span class="tech-only mono">(${escapeHtml(activeRec.rec_type)}:${escapeHtml(activeRec.form_id_hex)})</span></span>
+          <span style="font-size:0.8rem; font-weight:400; color:var(--text-muted);">Click any mod's box to prefer its setting</span>
+        </div>
+      `;
+
+      const thead = document.getElementById('record-diff-thead');
+      thead.innerHTML = `
+        <tr>
+          <th>Property / Feature</th>
+          ${activeRec.participating_plugins.map(p => `<th>${escapeHtml(p.replace('.esp', '').replace('.esm', ''))}</th>`).join('')}
+          <th>✨ Combined Result In-Game</th>
+        </tr>
+      `;
+
+      const tbody = document.getElementById('record-diff-tbody');
+      tbody.innerHTML = '';
+
+      for (const row of activeRec.subrecord_rows) {
+        if (row.sig === 'EDID') continue; // Hide internal EditorID unless relevant
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.innerHTML = `
+          <div>${escapeHtml(row.field_label)}</div>
+          <span class="tech-only mono" style="font-size:0.72rem; color:var(--text-muted);">Subrecord: ${escapeHtml(row.sig)}</span>
+          <div style="margin-top:0.2rem;">
+            ${row.row_status === 'LostWithoutPatch' ? '<span class="badge badge-warn">Erased Without Smart Patch</span>' : ''}
+            ${row.row_status === 'AutoMerged' ? '<span class="badge badge-ok">Saved &amp; Combined ✓</span>' : ''}
+            ${row.row_status === 'DeletedHazard' ? '<span class="badge badge-danger">Damaged AI Path</span>' : ''}
+          </div>
+        `;
+        tr.appendChild(th);
+
+        for (const pName of activeRec.participating_plugins) {
+          const td = document.createElement('td');
+          const cellObj = row.values_by_plugin.find(v => v.plugin_filename === pName);
+          if (cellObj) {
+            const div = document.createElement('div');
+            let cls = 'diff-cell';
+            if (cellObj.is_reverted_to_base) cls += ' reverted';
+            else if (cellObj.is_modified_from_base) cls += ' modified';
+            div.className = cls;
+            div.title = 'Click to use this value in your game';
+            div.innerHTML = `
+              <div>${escapeHtml(cellObj.value)}</div>
+              <div style="font-size:0.72rem; color:var(--text-muted); margin-top:0.2rem;">
+                ${cellObj.is_reverted_to_base
+                  ? '⚠️ Accidentally resets to default!'
+                  : (cellObj.is_modified_from_base ? '✏️ Changed by this mod' : 'Default value')}
+              </div>
+            `;
+            div.addEventListener('click', () => {
+              postAction('/api/override-cell', {
+                cell_key: row.cell_key,
+                plugin_filename: pName
+              });
+            });
+            td.appendChild(div);
+          } else {
+            td.innerHTML = `<span style="color:var(--text-muted)">—</span>`;
+          }
+          tr.appendChild(td);
+        }
+
+        const tdSynth = document.createElement('td');
+        tdSynth.innerHTML = `
+          <div class="diff-cell synthesized">
+            <div>${escapeHtml(row.synthesized_value)}</div>
+            <div style="font-size:0.73rem; color:var(--text-muted); font-weight:400; margin-top:0.2rem;">
+              Kept from: <strong>${escapeHtml(row.synthesized_winner_plugin.replace('.esp', ''))}</strong>
+            </div>
+          </div>
+        `;
+        tr.appendChild(tdSynth);
+        tbody.appendChild(tr);
+      }
+    }
+
+    function initCrashPresetsIfNeeded() {
+      if (isRealMode()) {
+        // Real install: run the real doctor. The canned demo crashes are not shown.
+        document.getElementById('crash-preset-buttons').style.display = 'none';
+        if (!window.__doctorLoaded) { window.__doctorLoaded = true; runRealDoctor(); }
+        return;
+      }
+      const btnContainer = document.getElementById('crash-preset-buttons');
+      if (btnContainer.children.length > 0) return;
+
+      const friendlyNames = [
+        'DEMO Crash 1: Walking into Dragonsreach',
+        'DEMO Crash 2: Outside Whiterun Gate',
+        'DEMO Crash 3: Bleak Falls Barrow Freeze'
+      ];
+
+      appData.crash_presets.forEach((preset, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = friendlyNames[idx] || preset.title;
+        btn.addEventListener('click', () => {
+          document.getElementById('crash-log-textarea').value = preset.raw_log;
+          runCrashAnalysis(preset.raw_log);
+        });
+        btnContainer.appendChild(btn);
+      });
+
+      if (appData.crash_presets.length > 0) {
+        document.getElementById('crash-log-textarea').value = appData.crash_presets[0].raw_log;
+        runCrashAnalysis(appData.crash_presets[0].raw_log);
+      }
+    }
+
+    async function runRealDoctor() {
+      const panel = document.getElementById('doctor-panel');
+      panel.innerHTML = '<p style="color:var(--text-muted);">Checking your game…</p>';
+      try {
+        const res = await fetch('/api/doctor');
+        renderDoctor(await res.json());
+      } catch (e) {
+        panel.innerHTML = '<p>Could not run the health check: ' + escapeHtml(String(e)) + '</p>';
+      }
+    }
+
+    function renderDoctor(r) {
+      const panel = document.getElementById('doctor-panel');
+      const crit = r.findings.filter(f => f.severity === 'critical').length;
+      const warn = r.findings.filter(f => f.severity === 'warning').length;
+      const colors = {
+        critical: 'var(--neon-crimson)',
+        warning: 'var(--neon-amber)',
+        info: 'var(--neon-cyan)',
+        ok: 'var(--neon-mint)'
+      };
+      const icons = { critical: '🚨', warning: '⚠️', info: 'ℹ️', ok: '✅' };
+      const glowClasses = {
+        critical: 'critical-glow',
+        warning: 'warn-glow',
+        info: '',
+        ok: 'ok-glow'
+      };
+      const summary = crit + warn === 0
+        ? '✅ No problems found in your game setup.'
+        : `${crit} serious problem${crit === 1 ? '' : 's'}, ${warn} warning${warn === 1 ? '' : 's'} detected.`;
+
+      panel.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.8rem; margin-block-end:1rem; padding:0.8rem 1rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:8px;">
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:${crit > 0 ? 'var(--neon-crimson)' : (warn > 0 ? 'var(--neon-amber)' : 'var(--neon-mint)')}; display:flex; align-items:center; gap:0.45rem;">
+              <span>${summary}</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">
+              Target Game Runtime: <span class="mono" style="color:var(--neon-cyan);">${escapeHtml(r.runtime_version || (activeGameId() === 'oblivion' ? '1.2.0416 (Oblivion GOTY)' : 'unknown — launch once via skse64_loader.exe'))}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="btn-doctor-rerun" style="display:inline-flex; align-items:center; gap:0.4rem;">
+            <span>🔄 Re-check All Diagnostics</span>
+          </button>
+        </div>` + r.findings.map((f, i) => `
+        <div class="alert-card ${glowClasses[f.severity] || ''}" style="border-inline-start-color:${colors[f.severity]}; margin-block-end:0.85rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <div style="font-weight:700; font-size:1.02rem; display:flex; align-items:center; gap:0.5rem;">
+              <span>${icons[f.severity]}</span>
+              <span>${escapeHtml(f.title)}</span>
+            </div>
+            <span class="badge ${f.severity === 'critical' ? 'badge-danger' : (f.severity === 'warning' ? 'badge-warn' : (f.severity === 'ok' ? 'badge-ok' : 'badge-info'))}">
+              ${f.severity.toUpperCase()}
+            </span>
+          </div>
+          ${f.severity === 'ok' ? '' : `
+            <div style="font-size:0.9rem; line-height:1.5; margin-top:0.4rem; color:var(--text-primary);">${escapeHtml(f.explanation)}</div>
+            
+            <div style="margin-top:0.65rem; display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:0.6rem;">
+              
+              <!-- 1. Automatic Option -->
+              <div style="background:rgba(0, 240, 255, 0.05); border:1px solid rgba(0, 240, 255, 0.25); border-radius:6px; padding:0.65rem 0.8rem; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <div style="font-weight:700; font-size:0.85rem; color:var(--neon-cyan); display:flex; align-items:center; gap:0.35rem; margin-bottom:0.25rem;">
+                    <span>⚡ 1. Automatic Fix</span>
+                  </div>
+                  <p style="margin:0; font-size:0.82rem; color:var(--text-muted); line-height:1.4;">
+                    ${f.auto_fix 
+                      ? 'Lodestone can automatically perform this treatment (extracting from local archives, adjusting config, or guarding memory).' 
+                      : 'Lodestone cannot fix this automatically because external mod files must be downloaded from Nexus first.'}
+                  </p>
+                </div>
+                ${f.auto_fix ? `
+                  <div style="margin-top:0.6rem;">
+                    <button type="button" class="btn-synth" data-fix-id="${escapeHtml(f.id)}" style="width:100%; justify-content:center; padding:0.4rem 0.75rem; font-size:0.82rem;">
+                      <span>⚡ Apply Automatic Fix</span>
+                    </button>
+                  </div>` : `
+                  <div style="margin-top:0.6rem; font-size:0.8rem; color:var(--text-muted); font-style:italic;">
+                    ❌ No 1-click automatic fix available
+                  </div>`}
+              </div>
+
+              <!-- 2. Manual Option -->
+              <div style="background:rgba(245, 158, 11, 0.05); border:1px solid rgba(245, 158, 11, 0.25); border-radius:6px; padding:0.65rem 0.8rem;">
+                <div style="font-weight:700; font-size:0.85rem; color:var(--neon-amber); display:flex; align-items:center; gap:0.35rem; margin-bottom:0.25rem;">
+                  <span>🛠️ 2. Manual Action</span>
+                </div>
+                <p style="margin:0; font-size:0.82rem; color:var(--text-muted); line-height:1.4;">
+                  ${escapeHtml(f.how_to_fix)}
+                </p>
+              </div>
+
+              <!-- 3. If You Do Nothing -->
+              <div style="background:rgba(255, 255, 255, 0.03); border:1px solid var(--border-subtle); border-radius:6px; padding:0.65rem 0.8rem;">
+                <div style="font-weight:700; font-size:0.85rem; color:var(--text-primary); display:flex; align-items:center; gap:0.35rem; margin-bottom:0.25rem;">
+                  <span>🎮 3. If You Do Nothing</span>
+                </div>
+                <p style="margin:0; font-size:0.82rem; color:var(--text-muted); line-height:1.4;">
+                  ${f.severity === 'critical' 
+                    ? `<strong style="color:var(--neon-crimson)">🔴 CTD / Game Crash:</strong> ${escapeHtml(activeGameDisplay())} will crash or fail to load. This must be resolved before playing.`
+                    : `<strong style="color:var(--neon-mint)">🟢 Safe to Play:</strong> ${escapeHtml(activeGameDisplay())} runs normally. Only the affected optional feature, follower, or diagnostic log will be absent.`}
+                </p>
+              </div>
+
+            </div>
+
+            ${f.evidence.length ? `
+              <details class="proof-details" style="margin-top:0.5rem;">
+                <summary>📋 Live Diagnostic Evidence (${f.evidence.length} trace items)</summary>
+                <pre class="mono code-block" style="white-space:pre-wrap; font-size:0.8rem; max-height:220px; overflow-y:auto; margin-top:0.4rem;">${f.evidence.map(escapeHtml).join('\n')}</pre>
+              </details>` : ''}
+          `}
+        </div>`).join('');
+
+      document.getElementById('btn-doctor-rerun').addEventListener('click', runRealDoctor);
+      panel.querySelectorAll('[data-fix-id]').forEach(btn => btn.addEventListener('click', async () => {
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳ Applying Treatment...</span>';
+        try {
+          const res = await fetch('/api/doctor-fix', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: btn.getAttribute('data-fix-id') })
+          });
+          const out = await res.json();
+          showBanner(out.message);
+          await runRealDoctor();
+        } catch (e) {
+          showBanner('Error applying fix: ' + e);
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }));
+    }
+
+    async function runRealCrashLogAnalysis(rawLog) {
+      const res = await fetch('/api/doctor-log', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raw_log: rawLog })
+      });
+      const s = await res.json();
+      document.getElementById('crash-report-panel').innerHTML = `
+        <div class="alert-card" style="border-inline-start-color:#E0A84A;">
+          <div style="font-weight:700;">Analysis of the pasted crash log</div>
+          <div style="font-size:0.88rem; margin-top:0.3rem;">${escapeHtml(s.plain_english)}</div>
+          <pre class="mono" style="white-space:pre-wrap; font-size:0.8rem;">${escapeHtml([
+            s.exception ? 'Exception: ' + s.exception : '',
+            s.fault_module ? 'Fault module: ' + s.fault_module : '',
+            s.plugins_mentioned.length ? 'Plugins in trace: ' + s.plugins_mentioned.map(p => p[0] + ' x' + p[1]).join(', ') : '',
+            s.dlls_mentioned.length ? 'DLLs in trace: ' + s.dlls_mentioned.map(p => p[0] + ' x' + p[1]).join(', ') : ''
+          ].filter(Boolean).join('\n'))}</pre>
+        </div>`;
+    }
+
+    async function runCrashAnalysis(rawLog) {
+      if (isRealMode()) { return runRealCrashLogAnalysis(rawLog); }
+      const res = await fetch('/api/analyze-crash', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raw_log: rawLog })
+      });
+      const report = await res.json();
+      if (report.error) {
+        document.getElementById('crash-report-panel').innerHTML =
+          '<div class="alert-card"><strong>Not a demo scenario.</strong> ' + escapeHtml(report.error) + '</div>';
+        return;
+      }
+      renderCrashReport(report);
+    }
+
+    function renderCrashReport(r) {
+      const panel = document.getElementById('crash-report-panel');
+      const topSuspect = r.suspects[0] || { mod_name: 'Unknown', confidence_pct: 90 };
+
+      panel.innerHTML = `
+        <div class="alert-card" style="border-inline-start-color: ${r.is_already_fixed_in_workspace ? 'var(--lodestone-teal)' : 'var(--danger-color)'}; margin-block-end:1rem;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+            <span style="font-size:0.8rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); font-weight:700;">
+              🩺 Crash Doctor Plain-English Diagnosis
+            </span>
+            <span class="badge ${r.is_already_fixed_in_workspace ? 'badge-ok' : 'badge-danger'}">
+              ${r.is_already_fixed_in_workspace ? '✓ Already Fixed in Your Modlist' : `${topSuspect.confidence_pct}% Match: ${escapeHtml(topSuspect.mod_name)}`}
+            </span>
+          </div>
+
+          <h3 style="font-size:1.1rem; margin:0.2rem 0;">
+            ${escapeHtml(r.root_cause_headline)}
+          </h3>
+
+          <div style="background:var(--bg-elevated); padding:0.75rem 1rem; border-radius:8px;">
+            <strong style="font-size:0.85rem; display:block; margin-block-end:0.35rem;">What happened step-by-step:</strong>
+            <ol style="margin:0; padding-inline-start:1.25rem; font-size:0.85rem; color:var(--text-muted);">
+              ${r.chain_of_events.map(step => `<li style="margin-block-end:0.25rem;">${escapeHtml(step.replace(/^\d+\.\s*/, ''))}</li>`).join('')}
+            </ol>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-top:0.35rem;">
+            <button type="button" class="btn-synth" id="btn-crash-remediate">
+              ✨ ${escapeHtml(r.recommended_fix_label)}
+            </button>
+            <span class="tech-only mono" style="color:var(--text-muted);">
+              ${escapeHtml(r.exception_code)} @ ${escapeHtml(r.module_offset)} (${escapeHtml(r.engine_function)})
+            </span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-crash-remediate').addEventListener('click', async () => {
+        await handleRemediationAction(r.recommended_fix_action);
+        runCrashAnalysis(document.getElementById('crash-log-textarea').value);
+      });
+    }
+
+    document.getElementById('btn-analyze-crash').addEventListener('click', () => {
+      runCrashAnalysis(document.getElementById('crash-log-textarea').value);
+    });
+
+    function renderSolverTab() {
+      if (isRealMode()) {
+        const rs = appData.real_skyrim;
+        document.getElementById('solver-cycle-alert').style.display = 'none';
+        const tbody = document.getElementById('solver-tbody');
+        tbody.innerHTML = '';
+
+        const onlyAttention = document.getElementById('engine-filter-attention')?.checked ?? false;
+        const byActualOrder = [...rs.user_mods].sort((a, b) => a.original_load_order - b.original_load_order);
+        const actualRankByFile = new Map();
+        byActualOrder.forEach((m, i) => actualRankByFile.set((m.filename || '').toLowerCase(), i));
+        let shown = 0;
+        for (const m of byActualOrder) {
+          const actualRank = actualRankByFile.get((m.filename || '').toLowerCase()) ?? m.original_load_order;
+          const moved = actualRank !== m.solved_load_order;
+          const hasMissing = m.missing_masters && m.missing_masters.length > 0;
+          const needsAttention = hasMissing || moved || !m.enabled;
+          if (onlyAttention && !needsAttention) continue;
+          shown++;
+
+          const isPatch = (m.filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp';
+          const tr = document.createElement('tr');
+          if (!m.enabled) tr.style.opacity = '0.68';
+          tr.innerHTML = `
+            <th>
+              <div>${escapeHtml(m.display_name)}</div>
+              <code style="color:var(--text-muted); font-weight:400;">${escapeHtml(m.filename)}</code>
+            </th>
+            <td>
+              <strong>#${actualRank + 1}</strong>
+              <span style="color:var(--text-muted); font-size:0.74rem;">(Plugins.txt #${m.original_load_order + 1})</span>
+              ${moved ? `<div style="color:var(--warn-color); font-size:0.76rem;">Suggested #${m.solved_load_order + 1}</div>` : ''}
+            </td>
+            <td>
+              ${hasMissing
+                ? `<span class="badge badge-danger">Missing ${escapeHtml(m.missing_masters.join(', '))}</span>`
+                : (!m.enabled
+                  ? '<span class="badge badge-warn">Disabled</span>'
+                  : (moved
+                    ? `<span class="badge badge-warn">Suggested Move (#${actualRank + 1} ➔ #${m.solved_load_order + 1})</span>`
+                    : '<span class="badge badge-ok">✓ Optimal Position</span>'))}
+            </td>
+            <td>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.4rem; margin-bottom:0.35rem;">
+                ${isPatch ? '' : '<button type="button" class="btn-eng-up" style="padding:0.2rem 0.5rem; font-size:0.76rem;" title="Move Up">▲</button>'}
+                ${isPatch ? '' : '<button type="button" class="btn-eng-dn" style="padding:0.2rem 0.5rem; font-size:0.76rem;" title="Move Down">▼</button>'}
+                <button type="button" class="btn-eng-tog" style="padding:0.2rem 0.55rem; font-size:0.76rem;">${m.enabled ? 'Disable' : 'Enable'}</button>
+              </div>
+              <details class="proof-details">
+                <summary style="font-size:0.78rem;">Why it loads here (${m.load_order_reason.length})</summary>
+                <ul style="margin:0.35rem 0 0; padding-inline-start:1.1rem; font-size:0.79rem;">
+                  ${m.load_order_reason.map(pt => `<li>${escapeHtml(pt)}</li>`).join('')}
+                </ul>
+              </details>
+            </td>
+          `;
+          tr.querySelector('.btn-eng-up')?.addEventListener('click', () => {
+            postAction('/api/move-real-plugin', { plugin_filename: m.filename, delta: -1 });
+          });
+          tr.querySelector('.btn-eng-dn')?.addEventListener('click', () => {
+            postAction('/api/move-real-plugin', { plugin_filename: m.filename, delta: 1 });
+          });
+          tr.querySelector('.btn-eng-tog')?.addEventListener('click', () => {
+            postAction('/api/toggle-real-plugin', { plugin_filename: m.filename, enable: !m.enabled });
+          });
+          tbody.appendChild(tr);
+        }
+        if (shown === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:1rem;">All plugins are enabled and in optimal order ✓</td></tr>';
+        }
+        return;
+      }
+
+      const solver = appData.solver;
+      const cycleAlert = document.getElementById('solver-cycle-alert');
+      if (solver.has_cycle) {
+        cycleAlert.style.display = 'flex';
+        cycleAlert.innerHTML = `
+          <h3>
+            <span>Circular Rule Detected!</span>
+            <span class="badge badge-danger">Conflicting Rules</span>
+          </h3>
+          <p style="margin:0; font-size:0.85rem;">
+            Two rules are telling plugins to load after each other in a circle:
+            <code>${escapeHtml(solver.cycle_path.join(' ➔ '))}</code>. Remove the custom rule below to fix it.
+          </p>
+        `;
+      } else {
+        cycleAlert.style.display = 'none';
+      }
+
+      const afterSel = document.getElementById('rule-after-select');
+      const targetSel = document.getElementById('rule-target-select');
+      if (afterSel.options.length === 0) {
+        const plugins = appData.state.mods.filter(m => m.plugin_file).map(m => m.plugin_file);
+        for (const pf of plugins) {
+          afterSel.add(new Option(pf, pf));
+          targetSel.add(new Option(pf, pf));
+        }
+        if (plugins.length > 5) {
+          afterSel.selectedIndex = 6;
+          targetSel.selectedIndex = 7;
+        }
+      }
+
+      const pillsEl = document.getElementById('user-rules-pills');
+      pillsEl.innerHTML = '';
+      for (const r of appData.state.user_rules) {
+        const span = document.createElement('span');
+        span.className = 'badge badge-info';
+        span.style.gap = '0.4rem';
+        span.innerHTML = `
+          Load <strong>${escapeHtml(r.must_load_after)}</strong> after <strong>${escapeHtml(r.target_plugin)}</strong>
+        `;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.style.padding = '0 0.35rem';
+        delBtn.textContent = '×';
+        delBtn.title = 'Remove custom rule';
+        delBtn.addEventListener('click', () => {
+          postAction('/api/remove-rule', { id: r.id });
+        });
+        span.appendChild(delBtn);
+        pillsEl.appendChild(span);
+      }
+
+      const tbody = document.getElementById('solver-tbody');
+      tbody.innerHTML = '';
+      for (const slot of solver.solved_order) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <th>
+            <div>${escapeHtml(slot.mod_name)}</div>
+            <code style="color:var(--text-muted); font-weight:400;">${escapeHtml(slot.plugin_filename)}</code>
+          </th>
+          <td>
+            <strong>Position #${slot.load_index + 1}</strong>
+            <span class="tech-only mono" style="color:var(--text-muted);">(${escapeHtml(slot.formatted_slot)})</span>
+          </td>
+          <td>
+            ${slot.moved
+              ? `<span class="badge badge-warn">Moved to fix conflict</span>`
+              : `<span class="badge badge-ok">✓ In Right Spot</span>`}
+          </td>
+          <td>
+            <details class="proof-details">
+              <summary>Show ${slot.proof_trace.length} reasons why it loads here</summary>
+              <ul style="margin:0.4rem 0 0; padding-inline-start:1.1rem; font-size:0.81rem;">
+                ${slot.proof_trace.map(pt => `<li>${escapeHtml(pt)}</li>`).join('')}
+              </ul>
+            </details>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderVfsTab() {
+      const box = document.getElementById('vfs-deploy-box');
+      const vfsFiles = appData.vfs_tree;
+      const conflictedCount = vfsFiles.filter(f => f.is_conflicted).length;
+
+      box.innerHTML = `
+        <div style="font-size:0.84rem; margin-block-end:0.4rem;">
+          <strong>DEMO file view:</strong> ${vfsFiles.length} sample files (${conflictedCount} shared between multiple sample mods). This is generated example data, not your real game. Lodestone installs real mods directly into your Data folder; no overlay mount is used.
+        </div>
+        <div class="tech-only">
+          <div style="font-size:0.78rem; color:var(--text-muted);">Example overlay command (demo only, never run by Lodestone):</div>
+          <pre class="code-block" tabindex="0"><code>${escapeHtml(appData.overlayfs_command)}</code></pre>
+        </div>
+      `;
+
+      const tbody = document.getElementById('vfs-tbody');
+      tbody.innerHTML = '';
+      for (const vf of vfsFiles) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <th><code>${escapeHtml(vf.virtual_path)}</code></th>
+          <td><span class="badge badge-info">${escapeHtml(vf.category)}</span></td>
+          <td>
+            <strong>${escapeHtml(vf.winner.mod_name)}</strong>
+            ${vf.winner.has_mesh_corruption ? '<span class="badge badge-danger">Damaged 3D Model</span>' : ''}
+          </td>
+          <td>
+            ${vf.shadowed_losers.length === 0
+              ? '<span style="color:var(--text-muted)">Only this mod has this file</span>'
+              : vf.shadowed_losers.map(l => `<span class="badge badge-warn">Replaces ${escapeHtml(l.mod_name)}</span>`).join(' ')}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function handleRemediationAction(action) {
+      if (action === 'solve_or_synthesize') {
+        await postAction('/api/solve');
+        await postAction('/api/synthesize');
+      } else if (action === 'synthesize_patch') {
+        await postAction('/api/synthesize');
+      } else if (action === 'fix_script_desync') {
+        await postAction('/api/remediate', { action: 'fix_script_desync' });
+      } else if (action === 'heal_corrupt_nif') {
+        await postAction('/api/remediate', { action: 'heal_corrupt_nif' });
+      }
+    }
+
+    // Button handlers
+    document.getElementById('btn-fix-all').addEventListener('click', () => {
+      if (isRealMode()) {
+        postAction('/api/fix-real', { mode: 'fix_all_real' });
+      } else {
+        postAction('/api/fix-all');
+      }
+    });
+    document.getElementById('synth-collapsible-panel')?.addEventListener('toggle', (e) => {
+      e.currentTarget.dataset.userToggled = '1';
+    });
+    document.getElementById('btn-synthesize-tab').addEventListener('click', async () => {
+      if (isRealMode()) {
+        const merge_lvli = document.getElementById('opt-merge-lvli')?.checked ?? true;
+        const merge_lvln_lvsp = document.getElementById('opt-merge-lvln')?.checked ?? true;
+        const merge_flst = document.getElementById('opt-merge-flst')?.checked ?? true;
+        for (const [fid, choice] of Object.entries(synthPendingWinners)) {
+          if (choice.winner.toLowerCase() !== (choice.current || '').toLowerCase()) {
+            appendSynthLog(`Applying load-order choice: "${choice.winner}" over "${choice.current}"...`);
+            const wRes = await fetch('/api/set-overlap-winner', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ winner_plugin: choice.winner, current_winner: choice.current })
+            });
+            const wj = await wRes.json();
+            appendSynthLog((wj.ok ? '✓ ' : '⚠ ') + (wj.message || 'Done'));
+          }
+          delete synthPendingWinners[fid];
+        }
+        appendSynthLog('Building Ostryx_Lodestone_Patch.esp from selected options...');
+        const res = await fetch('/api/synthesize-real', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ merge_lvli, merge_lvln_lvsp, merge_flst })
+        });
+        const j = await res.json();
+        appendSynthLog((j.ok ? '✓ ' : '⚠ ') + (j.message || 'Done'));
+        const synthDetails = document.getElementById('synth-collapsible-panel');
+        if (synthDetails && j.ok) {
+          delete synthDetails.dataset.userToggled;
+          synthDetails.open = false;
+        }
+        await loadState();
+      } else {
+        postAction('/api/synthesize');
+      }
+    });
+    document.getElementById('engine-filter-attention')?.addEventListener('change', () => {
+      renderSolverTab();
+    });
+    document.getElementById('btn-apply-solver-tab').addEventListener('click', () => {
+      if (isRealMode()) {
+        postAction('/api/fix-real', { mode: 'apply_real_load_order' });
+      } else {
+        postAction('/api/solve');
+      }
+    });
+    document.getElementById('btn-stage-vfs-tab').addEventListener('click', () => postAction('/api/stage-vfs'));
+    document.getElementById('btn-reset-demo').addEventListener('click', () => postAction('/api/reset'));
+    document.getElementById('btn-install-all-nexus').addEventListener('click', () => {
+      postAction('/api/nexus-install-all');
+    });
+    document.addEventListener('click', (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a[href^="http"]') : null;
+      if (a) {
+        e.preventDefault();
+        fetch('/api/open-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: a.href })
+        });
+      }
+    });
+
+    (function initSolusMailBanner() {
+      const banner = document.getElementById('solusmail-promo-banner');
+      if (!banner) return;
+      try {
+        if (localStorage.getItem('lodestone_hide_solusmail_promo') === '1') {
+          banner.style.display = 'none';
+          return;
+        }
+      } catch (_) {}
+      document.getElementById('btn-dismiss-solusmail')?.addEventListener('click', () => {
+        banner.style.display = 'none';
+        try { localStorage.setItem('lodestone_hide_solusmail_promo', '1'); } catch (_) {}
+      });
+    })();
+
+    document.getElementById('btn-add-rule').addEventListener('click', () => {
+      const must_load_after = document.getElementById('rule-after-select').value;
+      const target_plugin = document.getElementById('rule-target-select').value;
+      const reason = document.getElementById('rule-reason-input').value || 'Custom user load order rule';
+      postAction('/api/add-rule', { must_load_after, target_plugin, reason });
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function fetchTelemetry() {
+      try {
+        const res = await fetch('/api/telemetry');
+        const tel = await res.json();
+        const ramText = document.getElementById('top-ram-text');
+        const ramMeter = document.getElementById('top-ram-meter');
+        if (ramText && ramMeter) {
+          const availGb = (tel.ram_avail_mb / 1024).toFixed(1);
+          const totalGb = (tel.ram_total_mb / 1024).toFixed(1);
+          const usedPct = Math.min(100, Math.round((tel.ram_used_mb / tel.ram_total_mb) * 100));
+          ramText.textContent = `${availGb} GB Free`;
+          ramMeter.style.width = `${Math.max(8, 100 - usedPct)}%`;
+          if (usedPct > 85) {
+            ramMeter.className = 'gauge-meter-fill fill-crimson';
+          } else if (usedPct > 70) {
+            ramMeter.className = 'gauge-meter-fill fill-amber';
+          } else {
+            ramMeter.className = 'gauge-meter-fill fill-mint';
+          }
+        }
+        const protonStatus = document.getElementById('hud-proton-status');
+        if (protonStatus) {
+          protonStatus.textContent = tel.proton_running ? 'In Game 🎮' : 'Proton Ready';
+        }
+      } catch (e) {
+        // keep static defaults
+      }
+    }
+
+    const launchBtn = document.getElementById('btn-launch-game');
+    if (launchBtn) {
+      launchBtn.addEventListener('click', async () => {
+        launchBtn.disabled = true;
+        launchBtn.innerHTML = '<span class="launch-icon">⏳</span><span class="launch-text">STARTING...</span>';
+        try {
+          const res = await fetch('/api/launch-game', { method: 'POST' });
+          const data = await res.json();
+          showBanner(data.message || `Launched ${activeGameDisplay()}`);
+        } catch (e) {
+          const fallbackAppId = activeGameId() === 'oblivion' ? '22330' : '489830';
+          showBanner(`Launching via Steam URI: steam://rungameid/${fallbackAppId}`);
+          window.location.href = `steam://rungameid/${fallbackAppId}`;
+        } finally {
+          setTimeout(() => {
+            launchBtn.disabled = false;
+            launchBtn.innerHTML = `<span class="launch-icon">▶</span><span class="launch-text" id="launch-btn-text">${activeGameId() === 'oblivion' ? 'LAUNCH OBLIVION' : 'LAUNCH SKYRIM'}</span>`;
+            fetchTelemetry();
+          }, 3500);
+        }
+      });
+    }
+
+    fetchWorkspace();
+    fetchTelemetry();
+    setInterval(fetchTelemetry, 5000);
+  </script>
+</body>
+</html>

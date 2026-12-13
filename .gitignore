@@ -1,0 +1,15 @@
+/target
+/dist
+/sample_workspace
+/staged_nexus_data
+/nexus_downloads
+server/target
+*.bak
+real_skyrim_scan.json
+real_oblivion_scan.json
+ostryx_nexus_manifest.json
+crash.log
+.vscode/
+*.code-workspace
+.env
+server/.env
