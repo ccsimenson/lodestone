@@ -334,7 +334,7 @@ fn active_load_order(data_dir: &Path, plugins_txt: &Path, game: GameKind) -> Vec
     let mut seen = BTreeSet::new();
     let mut push_if_exists = |name: &str| {
         let low = name.to_lowercase();
-        if low == "lodestone_lodestone_patch.esp" {
+        if low == "ostryx_lodestone_patch.esp" {
             return;
         }
         if let Some(actual) = disk_ci.get(&low) {
@@ -344,8 +344,30 @@ fn active_load_order(data_dir: &Path, plugins_txt: &Path, game: GameKind) -> Vec
         }
     };
 
-    if game == GameKind::Oblivion {
-        push_if_exists("Oblivion.esm");
+    if game.uses_20byte_tes4_header() || game.uses_tes3_header() {
+        push_if_exists(game.primary_esm_name());
+    } else if game == GameKind::Fallout4 {
+        for base in [
+            "Fallout4.esm",
+            "DLCRobot.esm",
+            "DLCworkshop01.esm",
+            "DLCCoast.esm",
+            "DLCworkshop02.esm",
+            "DLCworkshop03.esm",
+            "DLCNukaWorld.esm",
+        ] {
+            push_if_exists(base);
+        }
+    } else if game == GameKind::Starfield {
+        for base in [
+            "Starfield.esm",
+            "ShatteredSpace.esm",
+            "Constellation.esm",
+            "OldMars.esm",
+            "BlueprintShips-Starfield.esm",
+        ] {
+            push_if_exists(base);
+        }
     } else {
         for base in [
             "Skyrim.esm",
@@ -422,7 +444,7 @@ pub fn synthesize_real_patch_with_options(
     opts: RealPatchOptions,
 ) -> io::Result<RealPatchResult> {
     let game = detect_game_kind_from_data_dir(data_dir);
-    if game == GameKind::Oblivion {
+    if game != GameKind::SkyrimSe {
         return Ok(RealPatchResult {
             patch_path: String::new(),
             merged_records: 0,
@@ -737,7 +759,7 @@ pub fn set_overlap_winner_in_plugins_txt(
     // Keep Ostryx_Lodestone_Patch.esp at the very bottom if present
     if let Some(patch_pos) = entries
         .iter()
-        .position(|l| name_of(l) == "lodestone_lodestone_patch.esp")
+        .position(|l| name_of(l) == "ostryx_lodestone_patch.esp")
     {
         let patch_line = entries.remove(patch_pos);
         entries.push(patch_line);
@@ -775,7 +797,7 @@ pub fn move_real_plugin_in_plugins_txt(
     if delta != -1 && delta != 1 {
         return Err("Invalid move direction.".to_string());
     }
-    if plugin_filename.eq_ignore_ascii_case("lodestone_lodestone_patch.esp") {
+    if plugin_filename.eq_ignore_ascii_case("ostryx_lodestone_patch.esp") {
         return Err("`Ostryx_Lodestone_Patch.esp` must stay at the bottom of your load order.".to_string());
     }
     let raw = fs::read_to_string(plugins_txt)
@@ -811,7 +833,7 @@ pub fn move_real_plugin_in_plugins_txt(
     };
 
     let neighbor_name = name_of(&entries[neighbor_idx]);
-    if neighbor_name.eq_ignore_ascii_case("lodestone_lodestone_patch.esp") {
+    if neighbor_name.eq_ignore_ascii_case("ostryx_lodestone_patch.esp") {
         return Err("`Ostryx_Lodestone_Patch.esp` must stay at the bottom of your load order.".to_string());
     }
 
@@ -1300,7 +1322,7 @@ mod tests {
         let (_, masters) = read_tes4_masters(&patch_bytes, 24).unwrap();
         assert_eq!(masters, vec!["skyrim.esm", "moda.esp", "modb.esp"]);
 
-        let merged_recs = scan_plugin_lists(&data.join("Ostryx_Lodestone_Patch.esp"), "lodestone_lodestone_patch.esp", 24);
+        let merged_recs = scan_plugin_lists(&data.join("Ostryx_Lodestone_Patch.esp"), "ostryx_lodestone_patch.esp", 24);
         assert_eq!(merged_recs.len(), 1);
         assert_eq!(merged_recs[0].lvlo.len(), 2);
         assert_eq!(merged_recs[0].lvlo[0].form.origin, "moda.esp");

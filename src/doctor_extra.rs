@@ -716,8 +716,8 @@ pub fn low_ram_finding(meminfo: &str) -> Option<Finding> {
     Some(Finding {
         id: "low-ram".into(),
         severity: Severity::Warning,
-        title: format!("Only {gib:.1} GB of RAM — heavily modded Skyrim wants 12 GB or more"),
-        explanation: "With many mods Skyrim uses 4–6 GB by itself, and the desktop, browser and Proton \
+        title: format!("Only {gib:.1} GB of RAM — heavily modded Bethesda games want 12 GB or more"),
+        explanation: "With many mods the game uses 4–6 GB by itself, and the desktop, browser and Proton \
             add more. When memory runs out the computer slows to a crawl or freezes."
             .into(),
         evidence: vec![format!("MemTotal: {gib:.2} GiB")],

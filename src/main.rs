@@ -37,6 +37,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use vfs::{build_overlayfs_command, compute_vfs_tree, deploy_vfs_staging};
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static SESSION_GAME_SELECTED: AtomicBool = AtomicBool::new(false);
+
 const UI_HTML: &str = include_str!("ui.html");
 
 const LODESTONE_ICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
@@ -61,6 +65,7 @@ const LODESTONE_ICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" vie
 struct FullWorkspacePayload {
     active_game: String,
     active_game_name: String,
+    needs_game_selection: bool,
     installed_games: Vec<InstalledGameInfo>,
     state: sample_data::WorkspaceState,
     conflicts: conflicts::ConflictAnalysisReport,
@@ -77,30 +82,12 @@ fn default_workspace_dir() -> PathBuf {
 }
 
 fn real_scan_cache_path() -> PathBuf {
-    match active_game() {
-        GameKind::Oblivion => lodestone_app_data_dir().join("real_oblivion_scan.json"),
-        GameKind::SkyrimSe => lodestone_app_data_dir().join("real_skyrim_scan.json"),
-    }
+    lodestone_app_data_dir().join(active_game().scan_cache_filename())
 }
 
-fn load_or_scan_real_skyrim() -> Option<RealSkyrimReport> {
+fn rescan_real_skyrim() -> Option<RealSkyrimReport> {
     let cache_path = real_scan_cache_path();
-    let expected_game = active_game();
-
-    if cache_path.exists() {
-        if let Ok(raw) = fs::read_to_string(&cache_path) {
-            if let Ok(report) = serde_json::from_str::<RealSkyrimReport>(&raw) {
-                let matches_game = report.game_kind == expected_game.id()
-                    || (report.game_kind.is_empty() && expected_game == GameKind::SkyrimSe);
-                if matches_game && std::path::Path::new(&report.data_dir_path).exists() {
-                    return Some(report);
-                }
-            }
-        }
-    }
-
     let (data_dir, plugins_txt) = discover_skyrim_paths();
-
     if data_dir.exists() {
         if let Ok(report) = scan_real_skyrim_installation(&data_dir, &plugins_txt) {
             if let Ok(json) = serde_json::to_string_pretty(&report) {
@@ -110,6 +97,38 @@ fn load_or_scan_real_skyrim() -> Option<RealSkyrimReport> {
         }
     }
     None
+}
+
+fn load_or_scan_real_skyrim() -> Option<RealSkyrimReport> {
+    let cache_path = real_scan_cache_path();
+    let expected_game = active_game();
+
+    if cache_path.exists() {
+        let cache_mtime = fs::metadata(&cache_path).and_then(|m| m.modified()).ok();
+        let (data_dir, plugins_txt) = discover_skyrim_paths();
+        let plugins_mtime = fs::metadata(&plugins_txt).and_then(|m| m.modified()).ok();
+        let data_mtime = fs::metadata(&data_dir).and_then(|m| m.modified()).ok();
+        let stale = match cache_mtime {
+            Some(ct) => {
+                plugins_mtime.map(|pt| pt > ct).unwrap_or(false)
+                    || data_mtime.map(|dt| dt > ct).unwrap_or(false)
+            }
+            None => true,
+        };
+        if !stale {
+            if let Ok(raw) = fs::read_to_string(&cache_path) {
+                if let Ok(report) = serde_json::from_str::<RealSkyrimReport>(&raw) {
+                    let matches_game = report.game_kind == expected_game.id()
+                        || (report.game_kind.is_empty() && expected_game == GameKind::SkyrimSe);
+                    if matches_game && std::path::Path::new(&report.data_dir_path).exists() {
+                        return Some(report);
+                    }
+                }
+            }
+        }
+    }
+
+    rescan_real_skyrim()
 }
 
 /// Installs Lodestone into the current Linux user's desktop environment (`~/.local/bin`,
@@ -189,14 +208,33 @@ fn build_full_payload(workspace_dir: &Path) -> std::io::Result<FullWorkspacePayl
     let overlayfs_command = build_overlayfs_command(workspace_dir, &state);
     let crash_presets = get_crash_presets();
 
+    let needs_game_selection = !SESSION_GAME_SELECTED.load(Ordering::Relaxed)
+        && env::var("LODESTONE_GAME")
+            .map(|v| v.trim().is_empty())
+            .unwrap_or(true);
     let game = active_game();
     let installed_games = discover_installed_games();
-    let real_skyrim = load_or_scan_real_skyrim();
-    let nexus_hub = build_nexus_hub_payload(real_skyrim.as_ref())?;
+    let (real_skyrim, nexus_hub) = if needs_game_selection {
+        (
+            None,
+            NexusHubPayload {
+                recommendations: Vec::new(),
+                verified_archives: Vec::new(),
+                installed_nexus_mods: Vec::new(),
+                downloads_dir_scanned: String::new(),
+                nxm_handler_registered: false,
+            },
+        )
+    } else {
+        let rs = load_or_scan_real_skyrim();
+        let nh = build_nexus_hub_payload(rs.as_ref())?;
+        (rs, nh)
+    };
 
     Ok(FullWorkspacePayload {
-        active_game: game.id().to_string(),
-        active_game_name: game.display_name().to_string(),
+        active_game: if needs_game_selection { String::new() } else { game.id().to_string() },
+        active_game_name: if needs_game_selection { "Select a Game".to_string() } else { game.display_name().to_string() },
+        needs_game_selection,
         installed_games,
         state,
         conflicts,
@@ -225,11 +263,13 @@ fn main() -> std::io::Result<()> {
         if args[arg_idx] == "--game" {
             if let Some(val) = args.get(arg_idx + 1) {
                 let _ = set_active_game(GameKind::from_str_id(val));
+                SESSION_GAME_SELECTED.store(true, Ordering::Relaxed);
                 arg_idx += 2;
                 continue;
             }
         } else if let Some(val) = args[arg_idx].strip_prefix("--game=") {
             let _ = set_active_game(GameKind::from_str_id(val));
+            SESSION_GAME_SELECTED.store(true, Ordering::Relaxed);
             arg_idx += 1;
             continue;
         }
@@ -959,7 +999,8 @@ fn handle_client(mut stream: std::net::TcpStream, workspace_dir: &Path) -> std::
                 Some(r) => {
                     let g = GameKind::from_str_id(&r.game);
                     let _ = set_active_game(g);
-                    let _ = load_or_scan_real_skyrim();
+                    SESSION_GAME_SELECTED.store(true, Ordering::Relaxed);
+                    let _ = rescan_real_skyrim();
                     serde_json::json!({
                         "ok": true,
                         "game": g.id(),
@@ -1115,7 +1156,7 @@ fn handle_client(mut stream: std::net::TcpStream, workspace_dir: &Path) -> std::
                                 ov.current_winner = "Ostryx_Lodestone_Patch.esp".to_string();
                             }
                         }
-                        if !rs.user_mods.iter().any(|m| m.filename.eq_ignore_ascii_case("lodestone_lodestone_patch.esp")) {
+                        if !rs.user_mods.iter().any(|m| m.filename.eq_ignore_ascii_case("ostryx_lodestone_patch.esp")) {
                             let next_slot = rs.user_mods.len();
                             rs.user_mods.push(real_skyrim::RealModEntry {
                                 filename: "Ostryx_Lodestone_Patch.esp".to_string(),
@@ -1446,6 +1487,27 @@ fn handle_client(mut stream: std::net::TcpStream, workspace_dir: &Path) -> std::
                 let resp = serde_json::json!({ "ok": ok });
                 send_response(&mut stream, "200 OK", "application/json", resp.to_string().as_bytes());
             }
+        } else if method == "GET" && path == "/api/sexlab-wizard" {
+            let resp = match loverslab::build_sexlab_wizard_report() {
+                Ok(rep) => serde_json::to_string(&rep).unwrap_or_else(|_| "{}".to_string()),
+                Err(e) => serde_json::json!({ "ok": false, "message": e.to_string() }).to_string(),
+            };
+            send_response(&mut stream, "200 OK", "application/json", resp.as_bytes());
+        } else if method == "POST" && path == "/api/sexlab-wizard-apply" {
+            let val = serde_json::from_str::<serde_json::Value>(body).unwrap_or_default();
+            let allow_creatures = val.get("allow_creatures").and_then(|v| v.as_bool()).unwrap_or(false);
+            let pairing_mode = val.get("pairing_mode").and_then(|v| v.as_str()).unwrap_or("all");
+            let resp = match loverslab::apply_sexlab_wizard_preferences(allow_creatures, pairing_mode) {
+                Ok(msg) => serde_json::json!({ "ok": true, "message": msg }),
+                Err(e) => serde_json::json!({ "ok": false, "message": e.to_string() }),
+            };
+            send_response(&mut stream, "200 OK", "application/json", resp.to_string().as_bytes());
+        } else if method == "POST" && path == "/api/run-fnis" {
+            let resp = match loverslab::run_fnis_generator() {
+                Ok(msg) => serde_json::json!({ "ok": true, "message": msg }),
+                Err(e) => serde_json::json!({ "ok": false, "message": e.to_string() }),
+            };
+            send_response(&mut stream, "200 OK", "application/json", resp.to_string().as_bytes());
         } else if method == "GET" && path == "/api/doctor" {
             let (data_dir, plugins_txt) = discover_skyrim_paths();
             let report = doctor::run_doctor(&data_dir, &plugins_txt);

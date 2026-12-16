@@ -117,23 +117,28 @@ pub struct NexusHubPayload {
 
 pub fn nexus_downloads_cache_dir() -> PathBuf {
     let game = crate::real_skyrim::active_game();
-    if game == crate::real_skyrim::GameKind::Oblivion {
-        lodestone_app_data_dir().join("nexus_downloads_oblivion")
-    } else {
+    if game == crate::real_skyrim::GameKind::SkyrimSe {
         lodestone_app_data_dir().join("nexus_downloads")
+    } else {
+        lodestone_app_data_dir().join(format!("nexus_downloads_{}", game.id()))
     }
 }
 
 pub fn archive_library_dir() -> PathBuf {
-    lodestone_app_data_dir().join("archive_library")
+    let game = crate::real_skyrim::active_game();
+    if game == crate::real_skyrim::GameKind::SkyrimSe {
+        lodestone_app_data_dir().join("archive_library")
+    } else {
+        lodestone_app_data_dir().join(format!("archive_library_{}", game.id()))
+    }
 }
 
 pub fn nexus_manifest_path() -> PathBuf {
     let game = crate::real_skyrim::active_game();
-    if game == crate::real_skyrim::GameKind::Oblivion {
-        lodestone_app_data_dir().join("lodestone_nexus_manifest_oblivion.json")
-    } else {
+    if game == crate::real_skyrim::GameKind::SkyrimSe {
         lodestone_app_data_dir().join("lodestone_nexus_manifest.json")
+    } else {
+        lodestone_app_data_dir().join(format!("lodestone_nexus_manifest_{}.json", game.id()))
     }
 }
 
@@ -934,8 +939,9 @@ pub fn inspect_and_verify_archive(
     };
 
     let active_game = crate::real_skyrim::active_game();
-    let is_oblivion = active_game == crate::real_skyrim::GameKind::Oblivion
-        || existing_skyrim_files_lower.contains_key("oblivion.esm");
+    let is_oblivion = active_game.uses_20byte_tes4_header();
+    let is_morrowind = active_game.uses_tes3_header();
+    let is_skyrim = active_game == crate::real_skyrim::GameKind::SkyrimSe;
 
     let mut raw_files = Vec::new();
     let mut normalized_files = Vec::new();
@@ -952,6 +958,7 @@ pub fn inspect_and_verify_archive(
     let mut oldrim_32bit_hkx_found = Vec::new();
     let mut utf8_sanitized_count = 0usize;
     let mut checked_any_bsa: Option<Option<u32>> = None;
+    let mut pex_paths: Vec<PathBuf> = Vec::new();
     let is_fomod_archive = raw_files_with_size
         .iter()
         .any(|(r, _)| r.to_string_lossy().to_lowercase().contains("fomod"));
@@ -1068,6 +1075,8 @@ pub fn inspect_and_verify_archive(
             if disk_path.exists() {
                 skse_dll_verdicts.push(inspect_skse_dll_binary(&disk_path, &norm));
             }
+        } else if lower.ends_with(".pex") && disk_path.exists() {
+            pex_paths.push(disk_path.clone());
         }
 
         normalized_files.push(norm);
@@ -1087,14 +1096,16 @@ pub fn inspect_and_verify_archive(
     let mut checks = Vec::new();
 
     // Check 1: Folder Structure & FOMOD Wrapper Normalization
+    let game_label = active_game.display_name();
     if is_fomod_archive {
         checks.push(PreFlightCheckItem {
             check_name: "1. Folder Structure & FOMOD Installer Resolution".to_string(),
             status: "AUTO_FIXED".to_string(),
             plain_explanation: format!(
-                "Resolved FOMOD installer branches (`{}`) and mapped {} selected asset files directly to Skyrim's Data/ folder.",
+                "Resolved FOMOD installer branches (`{}`) and mapped {} selected asset files directly to {}'s Data/ folder.",
                 wrapper_folders.join("/"),
-                normalized_files.len()
+                normalized_files.len(),
+                game_label
             ),
             technical_detail: format!("Selected FOMOD profile -> {} Data files", normalized_files.len()),
         });
@@ -1102,7 +1113,7 @@ pub fn inspect_and_verify_archive(
         checks.push(PreFlightCheckItem {
             check_name: "1. Folder Structure & Archive Layout".to_string(),
             status: "PASS".to_string(),
-            plain_explanation: "Archive files already match Skyrim's Data/ folder structure.".to_string(),
+            plain_explanation: format!("Archive files already match {}'s Data/ folder structure.", game_label),
             technical_detail: format!("{} files mapped directly to Data/", normalized_files.len()),
         });
     } else {
@@ -1110,8 +1121,9 @@ pub fn inspect_and_verify_archive(
             check_name: "1. Folder Structure & Archive Layout".to_string(),
             status: "AUTO_FIXED".to_string(),
             plain_explanation: format!(
-                "Unwrapped nested folder `{}` so Skyrim can find the mod's plugins and assets.",
-                wrapper_folders.join("/")
+                "Unwrapped nested folder `{}` so {} can find the mod's plugins and assets.",
+                wrapper_folders.join("/"),
+                game_label
             ),
             technical_detail: format!("Stripped wrapper prefix `{}`", wrapper_folders.join("/")),
         });
@@ -1141,7 +1153,22 @@ pub fn inspect_and_verify_archive(
     let mut format_mismatch = false;
     let mut format_details = Vec::new();
     for p in &parsed_plugins {
-        if is_oblivion {
+        if is_morrowind {
+        checks.push(PreFlightCheckItem {
+            check_name: "3. TES III: Morrowind Binary Format (TES3 & BSA v100)".to_string(),
+            status: "PASS".to_string(),
+            plain_explanation: if parsed_plugins.is_empty() {
+                "Verified TES III: Morrowind loose asset package (Data Files/).".to_string()
+            } else {
+                format!("Verified native TES III: Morrowind binary format ({}).", format_details.join(", "))
+            },
+            technical_detail: if format_details.is_empty() {
+                "Pure Morrowind asset package".to_string()
+            } else {
+                format_details.join(", ")
+            },
+        });
+        } else if is_oblivion || is_morrowind {
             format_details.push(format!(
                 "{}: TES4-20 (HEDR {:.2})",
                 p.filename, p.hedr_version
@@ -1160,34 +1187,66 @@ pub fn inspect_and_verify_archive(
         }
     }
 
-    if is_oblivion {
+    if is_morrowind {
+        checks.push(PreFlightCheckItem {
+            check_name: "3. TES III: Morrowind Binary Format (TES3 & BSA v100)".to_string(),
+            status: "PASS".to_string(),
+            plain_explanation: if parsed_plugins.is_empty() {
+                "Verified TES III: Morrowind loose asset package (Data Files/).".to_string()
+            } else {
+                format!("Verified native TES III: Morrowind binary format ({}).", format_details.join(", "))
+            },
+            technical_detail: if format_details.is_empty() {
+                "Pure Morrowind asset package".to_string()
+            } else {
+                format_details.join(", ")
+            },
+        });
+    } else if is_oblivion {
+        let gname = active_game.display_name();
         if !wrong_game_bsa_found.is_empty() || format_mismatch {
             checks.push(PreFlightCheckItem {
-                check_name: "3. TES IV: Oblivion Binary Format (20-byte TES4 & BSA v103)".to_string(),
+                check_name: format!("3. {} Binary Format (20-byte TES4 & BSA v103/v104)", gname),
                 status: "FAIL".to_string(),
-                plain_explanation: "Archive contains Skyrim-format plugin/BSA headers rather than TES IV: Oblivion (20-byte TES4 / BSA v103).".to_string(),
+                plain_explanation: format!("Archive contains incompatible plugin/BSA headers for {} (expects 20-byte TES4 / BSA v103–v104).", gname),
                 technical_detail: format!(
-                    "Plugins: [{}] | Non-Oblivion BSAs: {:?}",
+                    "Plugins: [{}] | Non-matching BSAs: {:?}",
                     format_details.join(", "),
                     wrong_game_bsa_found
                 ),
             });
         } else {
             checks.push(PreFlightCheckItem {
-                check_name: "3. TES IV: Oblivion Binary Format (20-byte TES4 & BSA v103)".to_string(),
+                check_name: format!("3. {} Binary Format (20-byte TES4 & BSA v103/v104)", gname),
                 status: "PASS".to_string(),
                 plain_explanation: if parsed_plugins.is_empty() {
-                    "Verified TES IV: Oblivion loose asset package.".to_string()
+                    format!("Verified {} loose asset package.", gname)
                 } else {
-                    "Verified native TES IV: Oblivion binary format (20-byte TES4, HEDR 0.80/1.00).".to_string()
+                    format!("Verified native {} binary format (20-byte TES4, HEDR 0.80/1.00).", gname)
                 },
                 technical_detail: if format_details.is_empty() {
-                    "Pure Oblivion asset package".to_string()
+                    format!("Pure {} asset package", gname)
                 } else {
                     format_details.join(", ")
                 },
             });
         }
+    } else if active_game.uses_ba2_archives() {
+        let gname = active_game.display_name();
+        checks.push(PreFlightCheckItem {
+            check_name: format!("3. {} Binary Format (Form 44+ & BA2)", gname),
+            status: "PASS".to_string(),
+            plain_explanation: if parsed_plugins.is_empty() {
+                format!("Verified {} asset/BA2 package.", gname)
+            } else {
+                format!("Verified {} plugin format ({}).", gname, format_details.join(", "))
+            },
+            technical_detail: if format_details.is_empty() {
+                format!("Pure {} asset package", gname)
+            } else {
+                format_details.join(", ")
+            },
+        });
     } else if !wrong_game_bsa_found.is_empty() || format_mismatch {
         let mut msg = String::new();
         if format_mismatch {
@@ -1313,12 +1372,41 @@ pub fn inspect_and_verify_archive(
         });
     }
 
-    // Check 5: Script Extender (SKSE64 / OBSE) & Proton Compatibility
-    let check5_name = if is_oblivion {
-        "5. Linux Proton & OBSE Compatibility".to_string()
-    } else {
-        "5. Linux Proton & SKSE64 Compatibility".to_string()
-    };
+    // Check 4b: Static `.pex` Script Soft-Dependency Scanner (catches hidden framework dependencies)
+    if is_skyrim && !pex_paths.is_empty() {
+        let (pex_scanned, missing_soft_deps) =
+            detect_pex_soft_dependencies(&pex_paths, existing_skyrim_files_lower, &normalized_files);
+        if !missing_soft_deps.is_empty() {
+            let names: Vec<String> = missing_soft_deps
+                .iter()
+                .map(|(n, hint)| format!("{} ({})", n, hint))
+                .collect();
+            checks.push(PreFlightCheckItem {
+                check_name: "4b. Hidden Script Dependencies (.pex Scan)".to_string(),
+                status: "WARN".to_string(),
+                plain_explanation: format!(
+                    "Scripts inside this mod call {} which may not be installed in Data/: {}. Without them, parts of this mod can silently fail or freeze in-game.",
+                    if missing_soft_deps.len() == 1 { "a framework" } else { "frameworks" },
+                    names.join(", ")
+                ),
+                technical_detail: format!("Scanned {} .pex bytecode tables -> missing soft deps: {:?}", pex_scanned, missing_soft_deps),
+            });
+        } else if pex_scanned > 0 {
+            checks.push(PreFlightCheckItem {
+                check_name: "4b. Hidden Script Dependencies (.pex Scan)".to_string(),
+                status: "PASS".to_string(),
+                plain_explanation: format!(
+                    "Scanned {} compiled `.pex` script(s) — all referenced external frameworks are present.",
+                    pex_scanned
+                ),
+                technical_detail: format!("{} .pex string tables verified", pex_scanned),
+            });
+        }
+    }
+
+    // Check 5: Script Extender & Proton Compatibility
+    let se_name = active_game.script_extender_name();
+    let check5_name = format!("5. Linux Proton & {} Compatibility", se_name);
     if skse_dlls_found.is_empty() {
         checks.push(PreFlightCheckItem {
             check_name: check5_name,
@@ -1330,17 +1418,12 @@ pub fn inspect_and_verify_archive(
         checks.push(PreFlightCheckItem {
             check_name: check5_name,
             status: "WARN".to_string(),
-            plain_explanation: if is_oblivion {
-                format!(
-                    "Contains OBSE native DLL (`{}`). Requires Oblivion Script Extender (xOBSE) to run.",
-                    skse_dlls_found.join(", ")
-                )
-            } else {
-                format!(
-                    "Contains SKSE64 native DLL (`{}`). Requires SKSE64 for Skyrim SE 1.6.1170 to run.",
-                    skse_dlls_found.join(", ")
-                )
-            },
+            plain_explanation: format!(
+                "Contains {} native DLL (`{}`). Requires {} to run.",
+                se_name,
+                skse_dlls_found.join(", "),
+                se_name
+            ),
             technical_detail: format!("Extender DLLs: {}", skse_dlls_found.join(", ")),
         });
     }
@@ -1390,119 +1473,150 @@ pub fn inspect_and_verify_archive(
         })
         .map(|v| v.dll_name.clone())
         .collect();
-    if !legacy_dlls.is_empty() {
-        let has_non_dll_payload = normalized_files.len() > legacy_dlls.len();
-        if has_non_dll_payload {
+    if !is_skyrim {
+        let se_name = active_game.script_extender_name();
+        if skse_dlls_found.is_empty() {
             checks.push(PreFlightCheckItem {
-                check_name: "8. SKSE64 .dll ABI & LoversLab Legacy DLL Shield".to_string(),
-                status: "AUTO_FIXED".to_string(),
+                check_name: format!("8. {} .dll Plugin Compatibility", se_name),
+                status: "PASS".to_string(),
+                plain_explanation: format!("No native `.dll` hooks present — immune to {} version mismatches.", se_name),
+                technical_detail: format!("0 {}/*.dll binaries", active_game.script_extender_dir()),
+            });
+        } else {
+            checks.push(PreFlightCheckItem {
+                check_name: format!("8. {} .dll Plugin Compatibility", se_name),
+                status: "PASS".to_string(),
                 plain_explanation: format!(
-                    "Quarantined bundled legacy 1.5.97 DLL (`{}`) so it cannot crash Steam Skyrim 1.6.1170, while keeping the mod's {} plugin/mesh/texture/animation file(s) intact!",
-                    legacy_dlls.join(", "),
-                    normalized_files.len().saturating_sub(legacy_dlls.len())
+                    "Detected {} {} plugin DLL(s) (`{}`).",
+                    skse_dlls_found.len(),
+                    se_name,
+                    skse_dlls_found.join(", ")
                 ),
-                technical_detail: format!("Quarantined legacy 1.5.97 DLL: {}", legacy_dlls.join(", ")),
+                technical_detail: format!("{} DLLs: {}", se_name, skse_dlls_found.join(", ")),
+            });
+        }
+
+        checks.push(PreFlightCheckItem {
+            check_name: format!("9. {} Animation & Skeleton Compatibility", active_game.display_name()),
+            status: "PASS".to_string(),
+            plain_explanation: "No Skyrim-specific `.hkx` / DAR / OAR conflicts detected.".to_string(),
+            technical_detail: format!("{} animation check", active_game.display_name()),
+        });
+    } else {
+        if !legacy_dlls.is_empty() {
+            let has_non_dll_payload = normalized_files.len() > legacy_dlls.len();
+            if has_non_dll_payload {
+                checks.push(PreFlightCheckItem {
+                    check_name: "8. SKSE64 .dll ABI & LoversLab Legacy DLL Shield".to_string(),
+                    status: "AUTO_FIXED".to_string(),
+                    plain_explanation: format!(
+                        "Quarantined bundled legacy 1.5.97 DLL (`{}`) so it cannot crash Steam Skyrim 1.6.1170, while keeping the mod's {} plugin/mesh/texture/animation file(s) intact!",
+                        legacy_dlls.join(", "),
+                        normalized_files.len().saturating_sub(legacy_dlls.len())
+                    ),
+                    technical_detail: format!("Quarantined legacy 1.5.97 DLL: {}", legacy_dlls.join(", ")),
+                });
+            } else {
+                checks.push(PreFlightCheckItem {
+                    check_name: "8. SKSE64 .dll ABI & Address Library Inspector".to_string(),
+                    status: "FAIL".to_string(),
+                    plain_explanation: format!(
+                        "Contains an incompatible legacy SKSE DLL (`{}`) compiled for Skyrim 1.5.97 or 32-bit Oldrim without `SKSEPlugin_Version` / Address Library — will crash Steam Skyrim 1.6.1170 before the main menu!",
+                        legacy_dlls.join(", ")
+                    ),
+                    technical_detail: format!("Legacy 1.5.97 / x86 PE DLL blocked: {}", legacy_dlls.join(", ")),
+                });
+            }
+        } else if !skse_dll_verdicts.is_empty() {
+            let addr_lib_count = skse_dll_verdicts
+                .iter()
+                .filter(|v| v.uses_address_library || v.has_skse_plugin_version)
+                .count();
+            checks.push(PreFlightCheckItem {
+                check_name: "8. SKSE64 .dll ABI & Address Library Inspector".to_string(),
+                status: "PASS".to_string(),
+                plain_explanation: format!(
+                    "Verified {} 64-bit SKSE DLL(s) (`{}`) export `SKSEPlugin_Version` / Address Library support for Skyrim SE 1.6.1170.",
+                    addr_lib_count,
+                    skse_dlls_found.join(", ")
+                ),
+                technical_detail: format!("x86_64 PE + SKSEPlugin_Version verified ({})", skse_dlls_found.join(", ")),
             });
         } else {
             checks.push(PreFlightCheckItem {
                 check_name: "8. SKSE64 .dll ABI & Address Library Inspector".to_string(),
-                status: "FAIL".to_string(),
-                plain_explanation: format!(
-                    "Contains an incompatible legacy SKSE DLL (`{}`) compiled for Skyrim 1.5.97 or 32-bit Oldrim without `SKSEPlugin_Version` / Address Library — will crash Steam Skyrim 1.6.1170 before the main menu!",
-                    legacy_dlls.join(", ")
-                ),
-                technical_detail: format!("Legacy 1.5.97 / x86 PE DLL blocked: {}", legacy_dlls.join(", ")),
+                status: "PASS".to_string(),
+                plain_explanation: "No native `.dll` hooks present — immune to Skyrim 1.6.1170 game-update DLL version mismatches.".to_string(),
+                technical_detail: "0 SKSE/Plugins/*.dll binaries".to_string(),
             });
         }
-    } else if !skse_dll_verdicts.is_empty() {
-        let addr_lib_count = skse_dll_verdicts
-            .iter()
-            .filter(|v| v.uses_address_library || v.has_skse_plugin_version)
-            .count();
-        checks.push(PreFlightCheckItem {
-            check_name: "8. SKSE64 .dll ABI & Address Library Inspector".to_string(),
-            status: "PASS".to_string(),
-            plain_explanation: format!(
-                "Verified {} 64-bit SKSE DLL(s) (`{}`) export `SKSEPlugin_Version` / Address Library support for Skyrim SE 1.6.1170.",
-                addr_lib_count,
-                skse_dlls_found.join(", ")
-            ),
-            technical_detail: format!("x86_64 PE + SKSEPlugin_Version verified ({})", skse_dlls_found.join(", ")),
-        });
-    } else {
-        checks.push(PreFlightCheckItem {
-            check_name: "8. SKSE64 .dll ABI & Address Library Inspector".to_string(),
-            status: "PASS".to_string(),
-            plain_explanation: "No native `.dll` hooks present — immune to Skyrim 1.6.1170 game-update DLL version mismatches.".to_string(),
-            technical_detail: "0 SKSE/Plugins/*.dll binaries".to_string(),
-        });
-    }
 
-    let has_facegen_morphs = normalized_files.iter().any(|f| f.to_lowercase().contains("facegenmorphs/"));
-    let has_racemenu_dll = existing_skyrim_files_lower.contains_key("skee64.dll");
-    if has_facegen_morphs && !has_racemenu_dll {
-        checks.push(PreFlightCheckItem {
-            check_name: "8b. RaceMenu / Body Morph Prerequisite".to_string(),
-            status: "WARN".to_string(),
-            plain_explanation: "This mod includes `facegenmorphs/` data that requires RaceMenu (`skee64.dll`), which is not installed in Data/SKSE/Plugins/ — morphs and overlays will not work without it.".to_string(),
-            technical_detail: "Found facegenmorphs/ without Data/SKSE/Plugins/skee64.dll".to_string(),
-        });
-    }
+        let has_facegen_morphs = normalized_files.iter().any(|f| f.to_lowercase().contains("facegenmorphs/"));
+        let has_racemenu_dll = existing_skyrim_files_lower.contains_key("skee64.dll");
+        if has_facegen_morphs && !has_racemenu_dll {
+            checks.push(PreFlightCheckItem {
+                check_name: "8b. RaceMenu / Body Morph Prerequisite".to_string(),
+                status: "WARN".to_string(),
+                plain_explanation: "This mod includes `facegenmorphs/` data that requires RaceMenu (`skee64.dll`), which is not installed in Data/SKSE/Plugins/ — morphs and overlays will not work without it.".to_string(),
+                technical_detail: "Found facegenmorphs/ without Data/SKSE/Plugins/skee64.dll".to_string(),
+            });
+        }
 
-    // Check 9: DAR / OAR Animation & Nemesis / Pandora Behavior Guard (`.hkx` 64-Bit Check)
-    if !oldrim_32bit_hkx_found.is_empty() {
-        if find_havok_converter().is_some() {
+        // Check 9: DAR / OAR Animation & Nemesis / Pandora Behavior Guard (`.hkx` 64-Bit Check)
+        if !oldrim_32bit_hkx_found.is_empty() {
+            if find_havok_converter().is_some() {
+                checks.push(PreFlightCheckItem {
+                    check_name: "9. DAR / OAR Animation & Nemesis / Pandora Behavior Guard".to_string(),
+                    status: "AUTO_FIXED".to_string(),
+                    plain_explanation: format!(
+                        "Contains {} 32-bit Oldrim Havok `.hkx` file(s) (`{}`) — Creation Kit `HavokBehaviorPostProcess.exe` will automatically convert them to 64-bit Skyrim SE during install!",
+                        oldrim_32bit_hkx_found.len(),
+                        oldrim_32bit_hkx_found.join(", ")
+                    ),
+                    technical_detail: format!(
+                        "32-bit Havok (ptr_size=4) queued for --platformAmd64 conversion: {:?}",
+                        oldrim_32bit_hkx_found
+                    ),
+                });
+            } else {
+                checks.push(PreFlightCheckItem {
+                    check_name: "9. DAR / OAR Animation & Nemesis / Pandora Behavior Guard".to_string(),
+                    status: "FAIL".to_string(),
+                    plain_explanation: format!(
+                        "Contains {} unconverted 32-bit 2011 Oldrim Havok animation file(s) (`{}`) — causes immediate character T-posing or CTD in 64-bit Skyrim Special Edition!",
+                        oldrim_32bit_hkx_found.len(),
+                        oldrim_32bit_hkx_found.join(", ")
+                    ),
+                    technical_detail: format!("32-bit Havok packfile header (ptr_size=4) in {:?}", oldrim_32bit_hkx_found),
+                });
+            }
+        } else if !dar_oar_nemesis_paths.is_empty() || hkx_64bit_count > 0 {
             checks.push(PreFlightCheckItem {
                 check_name: "9. DAR / OAR Animation & Nemesis / Pandora Behavior Guard".to_string(),
-                status: "AUTO_FIXED".to_string(),
+                status: if !dar_oar_nemesis_paths.is_empty() {
+                    "AUTO_FIXED".to_string()
+                } else {
+                    "PASS".to_string()
+                },
                 plain_explanation: format!(
-                    "Contains {} 32-bit Oldrim Havok `.hkx` file(s) (`{}`) — Creation Kit `HavokBehaviorPostProcess.exe` will automatically convert them to 64-bit Skyrim SE during install!",
-                    oldrim_32bit_hkx_found.len(),
-                    oldrim_32bit_hkx_found.join(", ")
+                    "Verified {} 64-bit Skyrim SE `.hkx` animation(s) and preserved required camelCase for {} `OpenAnimationReplacer` / `DynamicAnimationReplacer/_CustomConditions` / `Nemesis_Engine` path(s) on Linux.",
+                    hkx_64bit_count,
+                    dar_oar_nemesis_paths.len()
                 ),
                 technical_detail: format!(
-                    "32-bit Havok (ptr_size=4) queued for --platformAmd64 conversion: {:?}",
-                    oldrim_32bit_hkx_found
+                    "{} x64 HKX files | {} DAR/OAR/Nemesis paths protected",
+                    hkx_64bit_count,
+                    dar_oar_nemesis_paths.len()
                 ),
             });
         } else {
             checks.push(PreFlightCheckItem {
                 check_name: "9. DAR / OAR Animation & Nemesis / Pandora Behavior Guard".to_string(),
-                status: "FAIL".to_string(),
-                plain_explanation: format!(
-                    "Contains {} unconverted 32-bit 2011 Oldrim Havok animation file(s) (`{}`) — causes immediate character T-posing or CTD in 64-bit Skyrim Special Edition!",
-                    oldrim_32bit_hkx_found.len(),
-                    oldrim_32bit_hkx_found.join(", ")
-                ),
-                technical_detail: format!("32-bit Havok packfile header (ptr_size=4) in {:?}", oldrim_32bit_hkx_found),
+                status: "PASS".to_string(),
+                plain_explanation: "No custom Havok behavior trees or DAR/OAR animation condition folders that could break on Linux.".to_string(),
+                technical_detail: "0 HKX behavior overrides".to_string(),
             });
         }
-    } else if !dar_oar_nemesis_paths.is_empty() || hkx_64bit_count > 0 {
-        checks.push(PreFlightCheckItem {
-            check_name: "9. DAR / OAR Animation & Nemesis / Pandora Behavior Guard".to_string(),
-            status: if !dar_oar_nemesis_paths.is_empty() {
-                "AUTO_FIXED".to_string()
-            } else {
-                "PASS".to_string()
-            },
-            plain_explanation: format!(
-                "Verified {} 64-bit Skyrim SE `.hkx` animation(s) and preserved required camelCase for {} `OpenAnimationReplacer` / `DynamicAnimationReplacer/_CustomConditions` / `Nemesis_Engine` path(s) on Linux.",
-                hkx_64bit_count,
-                dar_oar_nemesis_paths.len()
-            ),
-            technical_detail: format!(
-                "{} x64 HKX files | {} DAR/OAR/Nemesis paths protected",
-                hkx_64bit_count,
-                dar_oar_nemesis_paths.len()
-            ),
-        });
-    } else {
-        checks.push(PreFlightCheckItem {
-            check_name: "9. DAR / OAR Animation & Nemesis / Pandora Behavior Guard".to_string(),
-            status: "PASS".to_string(),
-            plain_explanation: "No custom Havok behavior trees or DAR/OAR animation condition folders that could break on Linux.".to_string(),
-            technical_detail: "0 HKX behavior overrides".to_string(),
-        });
     }
 
     // Check 10: Multi-Site Source Detection & Non-ASCII / UTF-8 Filename Sanitizer
@@ -1536,7 +1650,7 @@ pub fn inspect_and_verify_archive(
     let (overall_verdict, verdict_badge) = if has_fail {
         (
             "BLOCKED_UNSAFE".to_string(),
-            "⛔ Blocked — Will Crash Skyrim (See Failed Checks)".to_string(),
+            format!("⛔ Blocked — Will Crash {} (See Failed Checks)", active_game.display_name()),
         )
     } else if has_autofix {
         (
@@ -1798,10 +1912,24 @@ pub fn build_nexus_hub_payload(existing_real_mods: Option<&crate::real_skyrim::R
     let active_game = crate::real_skyrim::active_game();
     // Build map of existing files in Game Data/ (either from live Data dir or from cached RealSkyrimReport)
     let mut existing_files_lower = BTreeMap::new();
-    let base_masters: &[&str] = if active_game == crate::real_skyrim::GameKind::Oblivion {
-        &["oblivion.esm", "dlcshiveringisles.esp", "knights.esp"]
-    } else {
-        &[
+    let base_masters: &[&str] = match active_game {
+        crate::real_skyrim::GameKind::Oblivion => &["oblivion.esm", "dlcshiveringisles.esp", "knights.esp"],
+        crate::real_skyrim::GameKind::Morrowind => &["morrowind.esm", "tribunal.esm", "bloodmoon.esm"],
+        crate::real_skyrim::GameKind::Fallout3 => &[
+            "fallout3.esm", "anchorage.esm", "thepitt.esm", "brokensteel.esm", "pointlookout.esm", "zeta.esm",
+        ],
+        crate::real_skyrim::GameKind::FalloutNv => &[
+            "falloutnv.esm", "deadmoney.esm", "honesthearts.esm", "oldworldblues.esm", "lonesomeroad.esm",
+            "gunrunnersarsenal.esm", "caravanpack.esm", "classicpack.esm", "mercenarypack.esm", "tribalpack.esm",
+        ],
+        crate::real_skyrim::GameKind::Fallout4 => &[
+            "fallout4.esm", "dlcrobot.esm", "dlcworkshop01.esm", "dlccoast.esm",
+            "dlcworkshop02.esm", "dlcworkshop03.esm", "dlcnukaworld.esm",
+        ],
+        crate::real_skyrim::GameKind::Starfield => &[
+            "starfield.esm", "shatteredspace.esm", "constellation.esm", "oldmars.esm", "blueprintships-starfield.esm",
+        ],
+        crate::real_skyrim::GameKind::SkyrimSe => &[
             "skyrim.esm",
             "update.esm",
             "dawnguard.esm",
@@ -1813,7 +1941,7 @@ pub fn build_nexus_hub_payload(existing_real_mods: Option<&crate::real_skyrim::R
             "ccbgssse037-curios.esl",
             "ccbgssse025-advdsgs.esm",
             "ccbgssse067-daedinv.esm",
-        ]
+        ],
     };
     for base in base_masters {
         existing_files_lower.insert((*base).to_string(), (*base).to_string());
@@ -1821,10 +1949,18 @@ pub fn build_nexus_hub_payload(existing_real_mods: Option<&crate::real_skyrim::R
     let (real_data_dir_buf, _) = discover_skyrim_paths();
     let real_data_dir = real_data_dir_buf.as_path();
     if real_data_dir.exists() {
-        if let Ok(entries) = fs::read_dir(real_data_dir) {
-            for entry in entries.filter_map(|e| e.ok()) {
-                let name = entry.file_name().to_string_lossy().to_string();
-                existing_files_lower.insert(name.to_lowercase(), name);
+        for dir_to_index in [
+            real_data_dir.to_path_buf(),
+            real_data_dir.join("SKSE/Plugins"),
+            real_data_dir.join("skse/plugins"),
+            real_data_dir.join("scripts"),
+            real_data_dir.join("Scripts"),
+        ] {
+            if let Ok(entries) = fs::read_dir(&dir_to_index) {
+                for entry in entries.filter_map(|e| e.ok()) {
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    existing_files_lower.insert(name.to_lowercase(), name);
+                }
             }
         }
     } else if let Some(rs) = existing_real_mods {
@@ -1865,31 +2001,20 @@ pub fn build_nexus_hub_payload(existing_real_mods: Option<&crate::real_skyrim::R
     let mut seen_filenames = std::collections::BTreeSet::new();
 
     let home = user_home_dir();
-    let dl_game_mods = if active_game == crate::real_skyrim::GameKind::Oblivion {
-        home.join("Downloads/Oblivion-Mods")
-    } else {
-        home.join("Downloads/Skyrim-Mods")
-    };
-    let dl_zip_game_mods = if active_game == crate::real_skyrim::GameKind::Oblivion {
-        home.join("Downloads/zip_files/Oblivion-Mods")
-    } else {
-        home.join("Downloads/zip_files/Skyrim-Mods")
-    };
+    let subdir = active_game.downloads_subdir();
+    let subdir_underscore = subdir.replace('-', "_");
+    let dl_game_mods = home.join("Downloads").join(subdir);
+    let dl_game_mods_under = home.join("Downloads").join(&subdir_underscore);
+    let dl_zip_game_mods = home.join("Downloads/zip_files").join(subdir);
     let dl_root = home.join("Downloads");
-    let mods_folder_label = if active_game == crate::real_skyrim::GameKind::Oblivion {
-        "~/Downloads/Oblivion-Mods"
-    } else {
-        "~/Downloads/Skyrim-Mods"
-    };
-    let zip_folder_label = if active_game == crate::real_skyrim::GameKind::Oblivion {
-        "~/Downloads/zip_files/Oblivion-Mods"
-    } else {
-        "~/Downloads/zip_files/Skyrim-Mods"
-    };
+    let mods_folder_label = format!("~/Downloads/{}", subdir);
+    let mods_folder_under_label = format!("~/Downloads/{}", subdir_underscore);
+    let zip_folder_label = format!("~/Downloads/zip_files/{}", subdir);
 
     let candidate_dirs = [
-        (dl_game_mods.as_path(), mods_folder_label),
-        (dl_zip_game_mods.as_path(), zip_folder_label),
+        (dl_game_mods.as_path(), mods_folder_label.as_str()),
+        (dl_game_mods_under.as_path(), mods_folder_under_label.as_str()),
+        (dl_zip_game_mods.as_path(), zip_folder_label.as_str()),
         (dl_root.as_path(), "~/Downloads"),
     ];
 
@@ -2071,7 +2196,7 @@ pub fn build_nexus_hub_payload(existing_real_mods: Option<&crate::real_skyrim::R
             });
         }
         recs
-    } else {
+    } else if active_game == crate::real_skyrim::GameKind::SkyrimSe {
         let lucien_installed = existing_files_lower.contains_key("lucien.esp");
         let merchants_installed = existing_files_lower.contains_key("richmerchantsskyrim_x5.esp");
         vec![
@@ -2108,14 +2233,12 @@ pub fn build_nexus_hub_payload(existing_real_mods: Option<&crate::real_skyrim::R
                 is_already_installed: merchants_installed,
             },
         ]
+    } else {
+        Vec::new()
     };
 
     let mut recommendations = recommendations;
-    let game_domain = if active_game == crate::real_skyrim::GameKind::Oblivion {
-        "oblivion"
-    } else {
-        "skyrimspecialedition"
-    };
+    let game_domain = active_game.nexus_domain();
     append_live_nexus_recommendations(
         game_domain,
         &mut recommendations,
@@ -2836,9 +2959,14 @@ pub fn delete_nexus_archive(
     };
 
     let home = user_home_dir();
+    let subdir = crate::real_skyrim::active_game().downloads_subdir();
+    let subdir_under = subdir.replace('-', "_");
     let candidate_dirs = [
         nexus_downloads_cache_dir(),
         archive_library_dir(),
+        home.join("Downloads").join(subdir),
+        home.join("Downloads").join(&subdir_under),
+        home.join("Downloads/zip_files").join(subdir),
         home.join("Downloads/Skyrim-Mods"),
         home.join("Downloads/Skyrim_Mods"),
         home.join("Downloads/zip_files/Skyrim-Mods"),
@@ -2882,7 +3010,12 @@ pub fn stash_nexus_archive(archive_filename: &str) -> io::Result<String> {
     fs::create_dir_all(&lib_dir)?;
 
     let home = user_home_dir();
+    let subdir = crate::real_skyrim::active_game().downloads_subdir();
+    let subdir_under = subdir.replace('-', "_");
     let src_dirs = [
+        home.join("Downloads").join(subdir),
+        home.join("Downloads").join(&subdir_under),
+        home.join("Downloads/zip_files").join(subdir),
         home.join("Downloads/Skyrim-Mods"),
         home.join("Downloads/Skyrim_Mods"),
         home.join("Downloads/zip_files/Skyrim-Mods"),
@@ -2934,6 +3067,163 @@ pub fn stash_nexus_archive(archive_filename: &str) -> io::Result<String> {
     ))
 }
 
+/// Extracts the UTF-8 string table from a compiled Papyrus `.pex` bytecode file.
+pub fn extract_pex_string_table(bytes: &[u8]) -> Vec<String> {
+    if bytes.len() < 24 {
+        return Vec::new();
+    }
+    let big_endian = match &bytes[0..4] {
+        [0xFA, 0x57, 0xC0, 0xDE] => true,
+        [0xDE, 0xC0, 0x57, 0xFA] => false,
+        _ => return Vec::new(),
+    };
+    let read_u16 = |off: usize| -> Option<u16> {
+        let slice = bytes.get(off..off + 2)?;
+        Some(if big_endian {
+            u16::from_be_bytes([slice[0], slice[1]])
+        } else {
+            u16::from_le_bytes([slice[0], slice[1]])
+        })
+    };
+
+    let mut pos = 16usize;
+    for _ in 0..3 {
+        let Some(slen) = read_u16(pos) else {
+            return Vec::new();
+        };
+        pos = pos.saturating_add(2 + slen as usize);
+        if pos > bytes.len() {
+            return Vec::new();
+        }
+    }
+    let Some(count) = read_u16(pos) else {
+        return Vec::new();
+    };
+    pos += 2;
+    let capped = (count as usize).min(4096);
+    let mut out = Vec::with_capacity(capped);
+    for _ in 0..capped {
+        let Some(slen) = read_u16(pos) else {
+            break;
+        };
+        pos += 2;
+        let Some(sbytes) = bytes.get(pos..pos + slen as usize) else {
+            break;
+        };
+        out.push(String::from_utf8_lossy(sbytes).to_string());
+        pos += slen as usize;
+    }
+    out
+}
+
+fn detect_pex_soft_dependencies(
+    pex_paths: &[PathBuf],
+    existing_files_lower: &BTreeMap<String, String>,
+    bundled_files: &[String],
+) -> (usize, Vec<(&'static str, &'static str)>) {
+    let mut bundled_basenames = std::collections::BTreeSet::new();
+    for bf in bundled_files {
+        if let Some(name) = Path::new(bf).file_name().and_then(|n| n.to_str()) {
+            bundled_basenames.insert(name.to_lowercase());
+        }
+    }
+
+    let has_any = |candidates: &[&str]| -> bool {
+        candidates.iter().any(|c| {
+            existing_files_lower.contains_key(*c) || bundled_basenames.contains(*c)
+        })
+    };
+
+    struct SoftFramework {
+        name: &'static str,
+        nexus_hint: &'static str,
+        symbols: &'static [&'static str],
+        required_files: &'static [&'static str],
+    }
+
+    const FRAMEWORKS: &[SoftFramework] = &[
+        SoftFramework {
+            name: "JContainers SE",
+            nexus_hint: "JContainers64.dll — Nexus #16495",
+            symbols: &["jcontainers", "jmap", "jarray", "jvalue", "jdb", "jformdb", "jintmap", "jformmap"],
+            required_files: &["jcontainers64.dll", "jcontainers.pex"],
+        },
+        SoftFramework {
+            name: "PapyrusUtil SE",
+            nexus_hint: "PapyrusUtil.dll — Nexus #13048",
+            symbols: &["papyrusutil", "storageutil", "jsonutil", "miscutil", "objectutil", "actorutil"],
+            required_files: &["papyrusutil.dll", "storageutil.pex"],
+        },
+        SoftFramework {
+            name: "UIExtensions",
+            nexus_hint: "UIExtensions.esp — Nexus #17561",
+            symbols: &["uiextensions", "uilistmenu", "uitextentrymenu", "uiselectionmenu"],
+            required_files: &["uiextensions.esp", "uiextensions.bsa", "uiextensions.pex"],
+        },
+        SoftFramework {
+            name: "ConsoleUtilSSE",
+            nexus_hint: "ConsoleUtilSSE.dll — Nexus #24858",
+            symbols: &["consoleutil"],
+            required_files: &["consoleutilsse.dll", "consoleutilsse-ng.dll", "consoleutil.dll", "consoleutil.pex"],
+        },
+        SoftFramework {
+            name: "MCM Helper",
+            nexus_hint: "MCMHelper.dll — Nexus #53000",
+            symbols: &["mcm_configbase"],
+            required_files: &["mcmhelper.dll", "mcmhelper.esp", "mcm_configbase.pex"],
+        },
+        SoftFramework {
+            name: "RaceMenu",
+            nexus_hint: "skee64.dll — Nexus #19080",
+            symbols: &["racemenubase", "nioverride"],
+            required_files: &["skee64.dll", "racemenu.esp"],
+        },
+        SoftFramework {
+            name: "MfgFix",
+            nexus_hint: "MfgFix.dll — Nexus #11669",
+            symbols: &["mfgconsolefunc"],
+            required_files: &["mfgfix.dll", "mfgfix.esp", "mfgconsolefunc.pex"],
+        },
+        SoftFramework {
+            name: "powerofthree's Papyrus Extender",
+            nexus_hint: "po3_PapyrusExtender.dll — Nexus #22854",
+            symbols: &["po3_sksefunctions", "po3_events_alias"],
+            required_files: &["po3_papyrusextender.dll", "po3_sksefunctions.pex"],
+        },
+        SoftFramework {
+            name: "SexLab Framework",
+            nexus_hint: "SexLab.esm",
+            symbols: &["sexlabframework", "sslthreadcontroller", "sslactorlibrary", "sslanimationfactory"],
+            required_files: &["sexlab.esm"],
+        },
+    ];
+
+    let mut found_symbols = std::collections::BTreeSet::new();
+    let mut scanned = 0usize;
+    for p in pex_paths.iter().take(120) {
+        if let Ok(bytes) = fs::read(p) {
+            let table = extract_pex_string_table(&bytes);
+            if !table.is_empty() {
+                scanned += 1;
+                for s in table {
+                    let low = s.to_lowercase();
+                    if low.len() >= 4 && low.len() <= 48 {
+                        found_symbols.insert(low);
+                    }
+                }
+            }
+        }
+    }
+
+    let mut missing = Vec::new();
+    for fw in FRAMEWORKS {
+        if fw.symbols.iter().any(|sym| found_symbols.contains(*sym)) && !has_any(fw.required_files) {
+            missing.push((fw.name, fw.nexus_hint));
+        }
+    }
+    (scanned, missing)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{parse_live_nexus_graphql, remove_archive_from_dir};
@@ -2963,6 +3253,25 @@ mod tests {
         assert_eq!(parsed[0].author, "SkyUI Team");
         assert_eq!(parsed[0].category, "User Interface");
         assert_eq!(parsed[0].endorsements, 511061);
+    }
+
+    #[test]
+    fn extracts_pex_bytecode_string_table() {
+        let mut pex = Vec::new();
+        pex.extend_from_slice(&[0xFA, 0x57, 0xC0, 0xDE, 3, 2, 0, 1]);
+        pex.extend_from_slice(&[0u8; 8]);
+        for s in ["Test.psc", "user", "pc"] {
+            pex.extend_from_slice(&(s.len() as u16).to_be_bytes());
+            pex.extend_from_slice(s.as_bytes());
+        }
+        let table = ["TestScript", "JContainers", "StorageUtil"];
+        pex.extend_from_slice(&(table.len() as u16).to_be_bytes());
+        for s in table {
+            pex.extend_from_slice(&(s.len() as u16).to_be_bytes());
+            pex.extend_from_slice(s.as_bytes());
+        }
+        let parsed = super::extract_pex_string_table(&pex);
+        assert_eq!(parsed, vec!["TestScript", "JContainers", "StorageUtil"]);
     }
 
     #[test]

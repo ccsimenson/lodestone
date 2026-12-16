@@ -1793,7 +1793,7 @@ Ensure you are running in a graphical desktop session (e.g. SteamOS Desktop Mode
 
         // Create Main Native GTK3 Window
         let win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-        let win_title = c_str("Lodestone — Skyrim Special Edition Mod Organizer & Debugger");
+        let win_title = c_str("Lodestone — Mod Organizer & Crash Doctor");
         gtk_window_set_title(win, win_title.as_ptr());
         gtk_window_set_default_size(win, 1340, 860);
         gtk_window_set_position(win, GTK_WIN_POS_CENTER);

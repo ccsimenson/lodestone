@@ -307,6 +307,39 @@ pub(crate) fn read_plugin_header(path: &Path) -> Option<PluginInfo> {
     let mut f = fs::File::open(path).ok()?;
     let mut hdr = [0u8; 24];
     f.read_exact(&mut hdr).ok()?;
+    if &hdr[0..4] == b"TES3" {
+        let size = u32::from_le_bytes(hdr[4..8].try_into().ok()?) as usize;
+        f.seek(SeekFrom::Start(16)).ok()?;
+        let mut data = vec![0u8; size.min(4 * 1024 * 1024)];
+        let n = f.read(&mut data).ok()?;
+        data.truncate(n);
+        let mut masters = Vec::new();
+        let mut i = 0;
+        while i + 8 <= data.len() {
+            let sig = &data[i..i + 4];
+            let sz = u32::from_le_bytes([data[i + 4], data[i + 5], data[i + 6], data[i + 7]]) as usize;
+            i += 8;
+            if i + sz > data.len() {
+                break;
+            }
+            if sig == b"MAST" {
+                let s = &data[i..i + sz];
+                let end = s.iter().position(|&b| b == 0).unwrap_or(s.len());
+                masters.push(String::from_utf8_lossy(&s[..end]).to_string());
+            }
+            i += sz;
+        }
+        let is_esm = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("esm"))
+            .unwrap_or(false);
+        return Some(PluginInfo {
+            masters,
+            is_esm,
+            is_esl: false,
+        });
+    }
     if &hdr[0..4] != b"TES4" {
         return None;
     }
@@ -701,7 +734,28 @@ fn check_dlls_and_address_library(
 }
 
 fn check_plugins_txt(ctx: &Ctx, game: crate::real_skyrim::GameKind, out: &mut Vec<Finding>) {
-    let entries = parse_plugins_txt(&ctx.plugins_txt, game.uses_asterisks_in_plugins_txt());
+    let entries = if game == crate::real_skyrim::GameKind::Morrowind {
+        let raw = fs::read_to_string(&ctx.plugins_txt).unwrap_or_default();
+        let mut list = Vec::new();
+        let mut in_gf = false;
+        for line in raw.lines() {
+            let t = line.trim();
+            if t.starts_with('[') && t.ends_with(']') {
+                in_gf = t.eq_ignore_ascii_case("[Game Files]");
+                continue;
+            }
+            if in_gf {
+                if let Some((k, v)) = t.split_once('=') {
+                    if k.trim().to_lowercase().starts_with("gamefile") && !v.trim().is_empty() {
+                        list.push((v.trim().to_string(), true));
+                    }
+                }
+            }
+        }
+        list
+    } else {
+        parse_plugins_txt(&ctx.plugins_txt, game.uses_asterisks_in_plugins_txt())
+    };
     if entries.is_empty() {
         out.push(Finding {
             id: "plugins-txt-empty".into(),
@@ -730,17 +784,32 @@ fn check_plugins_txt(ctx: &Ctx, game: crate::real_skyrim::GameKind, out: &mut Ve
         }
     }
 
-    let is_oblivion = game == crate::real_skyrim::GameKind::Oblivion;
-    let official_list: &[&str] = if is_oblivion {
-        &["oblivion.esm"]
-    } else {
-        OFFICIAL
+    let is_skyrim = game == crate::real_skyrim::GameKind::SkyrimSe;
+    let is_20byte = game.uses_20byte_tes4_header();
+    let official_list: &[&str] = match game {
+        crate::real_skyrim::GameKind::Oblivion => &["oblivion.esm"],
+        crate::real_skyrim::GameKind::Morrowind => &["morrowind.esm"],
+        crate::real_skyrim::GameKind::Fallout3 => &[
+            "fallout3.esm", "anchorage.esm", "thepitt.esm", "brokensteel.esm", "pointlookout.esm", "zeta.esm",
+        ],
+        crate::real_skyrim::GameKind::FalloutNv => &[
+            "falloutnv.esm", "deadmoney.esm", "honesthearts.esm", "oldworldblues.esm", "lonesomeroad.esm",
+            "gunrunnersarsenal.esm", "caravanpack.esm", "classicpack.esm", "mercenarypack.esm", "tribalpack.esm",
+        ],
+        crate::real_skyrim::GameKind::Fallout4 => &[
+            "fallout4.esm", "dlcrobot.esm", "dlcworkshop01.esm", "dlccoast.esm",
+            "dlcworkshop02.esm", "dlcworkshop03.esm", "dlcnukaworld.esm",
+        ],
+        crate::real_skyrim::GameKind::Starfield => &[
+            "starfield.esm", "shatteredspace.esm", "constellation.esm", "oldmars.esm", "blueprintships-starfield.esm",
+        ],
+        crate::real_skyrim::GameKind::SkyrimSe => OFFICIAL,
     };
 
     let enabled: Vec<&String> = entries.iter().filter(|e| e.1).map(|e| &e.0).collect();
     // Creation Club / official extras listed in Skyrim.ccc are force-loaded by Skyrim SE itself,
     // even though they never appear in Plugins.txt.
-    let ccc: BTreeSet<String> = if is_oblivion {
+    let ccc: BTreeSet<String> = if !is_skyrim {
         BTreeSet::new()
     } else {
         find_ci(&ctx.root, "Skyrim.ccc")
@@ -755,10 +824,12 @@ fn check_plugins_txt(ctx: &Ctx, game: crate::real_skyrim::GameKind, out: &mut Ve
     };
     let mut enabled_lc: BTreeSet<String> = enabled.iter().map(|n| n.to_lowercase()).collect();
     enabled_lc.extend(ccc.iter().cloned());
-    if is_oblivion && on_disk.contains_key("oblivion.esm") {
-        // Oblivion.esm is implicitly loaded by Oblivion even when omitted from Plugins.txt.
-        enabled_lc.insert("oblivion.esm".to_string());
+    let primary_lc = game.primary_esm_name().to_lowercase();
+    if !is_skyrim && on_disk.contains_key(&primary_lc) {
+        // Primary base ESM is implicitly loaded even when omitted from Plugins.txt.
+        enabled_lc.insert(primary_lc);
     }
+    let _ = is_20byte;
 
     // 1. Listed + enabled but file missing
     let missing_files: Vec<String> = enabled
@@ -819,11 +890,11 @@ fn check_plugins_txt(ctx: &Ctx, game: crate::real_skyrim::GameKind, out: &mut Ve
         for m in &info.masters {
             let ml = m.to_lowercase();
             let official = official_list.contains(&ml.as_str()) || ccc.contains(&ml);
-            let cc = !is_oblivion && ml.starts_with("cc") && on_disk.contains_key(&ml);
-            if official && !is_oblivion {
+            let cc = is_skyrim && ml.starts_with("cc") && on_disk.contains_key(&ml);
+            if official && is_skyrim {
                 continue;
             }
-            if official && is_oblivion {
+            if official && !is_skyrim {
                 // Oblivion.esm must exist in Data/ even though it may be omitted from Plugins.txt.
                 if on_disk.contains_key(&ml) {
                     continue;
@@ -1472,12 +1543,23 @@ pub fn run_doctor(data_dir: &Path, plugins_txt: &Path) -> DoctorReport {
     };
 
     let mut findings = Vec::new();
-    let (runtime, skse_ver) = if game == crate::real_skyrim::GameKind::Oblivion {
-        check_oblivion_health(&ctx, &mut findings);
+    let (runtime, skse_ver) = if game != crate::real_skyrim::GameKind::SkyrimSe {
+        if game == crate::real_skyrim::GameKind::Oblivion {
+            check_oblivion_health(&ctx, &mut findings);
+        }
         check_plugins_txt(&ctx, game, &mut findings);
         check_case_duplicates(&ctx, &mut findings);
         check_corrupt_assets(&ctx, &mut findings);
-        (Some("1.2.0416 (Oblivion GOTY)".to_string()), None)
+        let rt_label = match game {
+            crate::real_skyrim::GameKind::Oblivion => "1.2.0416 (Oblivion GOTY)",
+            crate::real_skyrim::GameKind::Morrowind => "1.6.1820 (Morrowind GOTY)",
+            crate::real_skyrim::GameKind::Fallout3 => "1.7.0.3 (Fallout 3)",
+            crate::real_skyrim::GameKind::FalloutNv => "1.4.0.525 (Fallout: New Vegas)",
+            crate::real_skyrim::GameKind::Fallout4 => "Fallout 4",
+            crate::real_skyrim::GameKind::Starfield => "Starfield",
+            crate::real_skyrim::GameKind::SkyrimSe => "Skyrim SE",
+        };
+        (Some(rt_label.to_string()), None)
     } else {
         let log_text = ctx
             .skse_log_dir

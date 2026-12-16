@@ -1221,8 +1221,13 @@
       <header class="hud-top-bar" aria-label="Top Hardware &amp; Mod Telemetry">
         <div class="top-bar-left">
           <select id="select-game" class="hud-pill-btn" aria-label="Select installed game" title="Switch active Steam game managed by Lodestone">
-            <option value="skyrim_se">🐉 Skyrim SE</option>
+            <option value="skyrim_se">🐉 Skyrim Special Edition</option>
             <option value="oblivion">🔥 TES IV: Oblivion</option>
+            <option value="morrowind">🌋 TES III: Morrowind</option>
+            <option value="fallout3">☢️ Fallout 3</option>
+            <option value="fallout_nv">🎰 Fallout: New Vegas</option>
+            <option value="fallout4">⚙️ Fallout 4</option>
+            <option value="starfield">🚀 Starfield</option>
           </select>
           <button type="button" class="hud-pill-btn" id="btn-switch-mode" title="Switch between real Steam game installation and interactive demo">
             🎮 Viewing: Real Steam Skyrim SE
@@ -1319,6 +1324,40 @@
       </section>
 
       <main class="workbench-main">
+    <style>
+      @keyframes lodestoneProgressSweep {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(350%); }
+      }
+      #global-progress-bar {
+        display: none;
+        position: fixed;
+        top: 14px;
+        right: 20px;
+        z-index: 9500;
+        min-width: 290px;
+        max-width: 480px;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 16px;
+        border-radius: 10px;
+        background: rgba(16, 22, 34, 0.96);
+        border: 1px solid rgba(56, 189, 248, 0.65);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      }
+      #global-progress-bar.active { display: flex; }
+      #status-banner.error {
+        border-color: rgba(239, 68, 68, 0.75) !important;
+        background: rgba(127, 29, 29, 0.35) !important;
+        color: #fecaca !important;
+      }
+    </style>
+    <div id="global-progress-bar" role="progressbar" aria-busy="true">
+      <span id="global-progress-label" style="font-size:13px;font-weight:600;color:#7dd3fc;white-space:nowrap;">⏳ Working...</span>
+      <div style="flex:1;height:6px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden;position:relative;">
+        <div style="width:32%;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#2dd4bf);animation:lodestoneProgressSweep 1.2s ease-in-out infinite;"></div>
+      </div>
+    </div>
     <div id="status-banner" role="status" aria-live="polite">
       <span id="status-banner-text"></span>
       <button type="button" id="status-banner-close">Dismiss</button>
@@ -1378,9 +1417,12 @@
             Lodestone automatically checks every archive in <code>~/Downloads/Skyrim-Mods</code> (<code>.rar</code>, <code>.7z</code>, <code>.zip</code>) for 6 common Skyrim SE traps (nested folders, FOMOD branches, Linux uppercase folder bugs, Form 43 headers, and missing required mods) before installing.
           </p>
         </div>
-        <button type="button" class="btn-hero" id="btn-install-all-nexus">
-          ✨ Install All Verified Mods from ~/Downloads/Skyrim-Mods
-        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="action-btn secondary" id="btn-sexlab-wizard" style="display:none;">🧙 SexLab Setup Wizard</button>
+          <button type="button" class="btn-hero" id="btn-install-all-nexus">
+            ✨ Install All Verified Mods from ~/Downloads/Skyrim-Mods
+          </button>
+        </div>
       </div>
 
       <h3 style="margin:0 0 0.6rem; font-size:0.95rem;" id="heading-nexus-recs">
@@ -1620,6 +1662,47 @@
     <div id="inspector-dialog-body"></div>
   </dialog>
 
+  <div id="game-picker-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(7,8,11,0.96);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;">
+    <div style="max-width:620px;width:92%;background:#11151d;color:#f3f4f6;border:1px solid #2d3748;border-radius:14px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,0.65);">
+      <h2 style="margin:0 0 8px 0;font-size:20px;">Select a Game to Mod</h2>
+      <p style="margin:0 0 16px 0;color:#cbd5e1;font-size:13px;">Choose which Bethesda title Lodestone should manage. You can switch games anytime from the top bar.</p>
+      <div id="game-picker-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:16px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="action-btn secondary" onclick="viewMode='demo';updateModeButtonUI();renderAll();document.getElementById('game-picker-modal').style.display='none';">🧪 Explore Demo Sandbox</button>
+      </div>
+    </div>
+  </div>
+  <div id="sexlab-wizard-modal" style="display:none;position:fixed;inset:0;z-index:9600;background:rgba(7,8,11,0.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
+    <div style="max-width:680px;width:94%;max-height:88vh;overflow-y:auto;background:#11151d;color:#f3f4f6;border:1px solid #2d3748;border-radius:14px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,0.7);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="margin:0;font-size:19px;">🧙 SexLab Setup Wizard</h2>
+        <button type="button" class="action-btn secondary" id="btn-sexlab-wizard-close" onclick="document.getElementById('sexlab-wizard-modal').style.display='none';">Close</button>
+      </div>
+      <p id="sexlab-wizard-summary" style="margin:0 0 12px 0;color:#cbd5e1;font-size:13px;">Checking stack...</p>
+      <div id="sexlab-wizard-checklist" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+      <div style="border-top:1px solid #2d3748;padding-top:14px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px;">
+        <label style="font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <span>Animation Pairing Focus (saves FNIS slots):</span>
+          <select id="sexlab-pairing-select" class="hud-pill-btn">
+            <option value="all">All Adult Pairings</option>
+            <option value="gay_male">Male-on-Male (Gay Dragonborn)</option>
+            <option value="lesbian">Female-on-Female</option>
+            <option value="straight">Straight Only</option>
+          </select>
+        </label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="sexlab-creatures-check">
+          <span>Enable Creature Animations (unchecked disables creature FNIS/SLAL packs)</span>
+        </label>
+        <p style="margin:0;font-size:11.5px;color:#94a3b8;">Strictly adult-only content enforced — underage/CSAM-related plugins are blocked.</p>
+      </div>
+      <div id="sexlab-wizard-status" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;border:1px solid rgba(45,212,191,0.6);font-size:12.5px;font-weight:600;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="action-btn secondary" id="btn-sexlab-run-fnis">🦴 Run FNIS</button>
+        <button type="button" class="btn-hero" id="btn-sexlab-wizard-apply">✨ Apply Preferences &amp; Prep FNIS/SLAL</button>
+      </div>
+    </div>
+  </div>
   <script>
     // Progressive enhancement fallback for <dialog closedby="any"> per modern-web-guidance
     if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -1654,10 +1737,22 @@
       document.body.classList.toggle('show-tech', e.target.checked);
     });
 
-    document.getElementById('select-game').addEventListener('change', async (e) => {
-      const targetGame = e.target.value;
-      try {
-        showBanner('Switching game profile...');
+    const GAME_META = {
+      skyrim_se: { icon: '🐉', hudBadge: 'SKYRIM SE • HUD', modsFolder: '~/Downloads/Skyrim-Mods', launchLabel: 'LAUNCH SKYRIM', appId: '489830', seName: 'SKSE64', placeholder: 'Search by name or category (e.g. Lighting, Perks, Lydia)...' },
+      oblivion: { icon: '🔥', hudBadge: 'OBLIVION • HUD', modsFolder: '~/Downloads/Oblivion-Mods', launchLabel: 'LAUNCH OBLIVION', appId: '22330', seName: 'xOBSE', placeholder: 'Search by name or category (e.g. Shivering Isles, Knights, UOP)...' },
+      morrowind: { icon: '🌋', hudBadge: 'MORROWIND • HUD', modsFolder: '~/Downloads/Morrowind-Mods', launchLabel: 'LAUNCH MORROWIND', appId: '22320', seName: 'MWSE', placeholder: 'Search by name or category (e.g. Tribunal, Bloodmoon, Tamriel Rebuilt)...' },
+      fallout3: { icon: '☢️', hudBadge: 'FALLOUT 3 • HUD', modsFolder: '~/Downloads/Fallout3-Mods', launchLabel: 'LAUNCH FALLOUT 3', appId: '22370', seName: 'FOSE', placeholder: 'Search by name or category (e.g. Anchorage, Broken Steel, FOSE)...' },
+      fallout_nv: { icon: '🎰', hudBadge: 'NEW VEGAS • HUD', modsFolder: '~/Downloads/FalloutNV-Mods', launchLabel: 'LAUNCH NEW VEGAS', appId: '22380', seName: 'NVSE', placeholder: 'Search by name or category (e.g. YUP, NVSE, Mojave)...' },
+      fallout4: { icon: '⚙️', hudBadge: 'FALLOUT 4 • HUD', modsFolder: '~/Downloads/Fallout4-Mods', launchLabel: 'LAUNCH FALLOUT 4', appId: '377160', seName: 'F4SE', placeholder: 'Search by name or category (e.g. UFO4P, F4SE, Settlement)...' },
+      starfield: { icon: '🚀', hudBadge: 'STARFIELD • HUD', modsFolder: '~/Downloads/Starfield-Mods', launchLabel: 'LAUNCH STARFIELD', appId: '1716740', seName: 'SFSE', placeholder: 'Search by name or category (e.g. SFSE, Ship, Outpost)...' }
+    };
+
+    function getGameMeta(id) {
+      return GAME_META[id] || GAME_META.skyrim_se;
+    }
+
+    async function selectActiveGame(targetGame) {
+      return withProgress(`Scanning ${getGameMeta(targetGame).hudBadge.replace(' • HUD', '')} plugins & pre-flight archives...`, async () => {
         const res = await fetch('/api/switch-game', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1670,8 +1765,48 @@
         const targetSel = document.getElementById('rule-target-select');
         if (afterSel) afterSel.innerHTML = '';
         if (targetSel) targetSel.innerHTML = '';
+        viewMode = 'real';
         await fetchWorkspace();
-        showBanner(data.message || `Switched to ${targetGame}`);
+        showBanner(data.message || `Switched to ${targetGame}`, data.ok === false);
+      });
+    }
+
+    function showStartupGamePickerIfNeeded() {
+      const dlg = document.getElementById('game-picker-modal');
+      if (!dlg || !appData) return;
+      if (!appData.needs_game_selection) {
+        dlg.style.display = 'none';
+        return;
+      }
+      const listEl = document.getElementById('game-picker-grid');
+      if (listEl && Array.isArray(appData.installed_games)) {
+        listEl.innerHTML = appData.installed_games.map(g => {
+          const gid = g.id || g.game_id;
+          const meta = getGameMeta(gid);
+          const badge = g.installed
+            ? '<span style="color:#4ade80;font-size:12px;font-weight:600;">✓ Installed in Steam</span>'
+            : '<span style="color:#9ca3af;font-size:12px;">Not detected in Steam</span>';
+          return `<button type="button" class="action-btn secondary" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:left;width:100%;" data-pick-game="${escapeHtml(gid)}">
+            <span style="font-size:15px;font-weight:700;">${meta.icon} ${escapeHtml(g.display_name)}</span>
+            ${badge}
+          </button>`;
+        }).join('');
+        for (const b of listEl.querySelectorAll('[data-pick-game]')) {
+          b.addEventListener('click', async () => {
+            const gid = b.getAttribute('data-pick-game');
+            b.disabled = true;
+            b.innerHTML = `<span style="font-size:15px;font-weight:700;">⏳ Scanning ${escapeHtml(gid)}...</span><span style="color:#9ca3af;font-size:12px;">Running plugin &amp; pre-flight checks</span>`;
+            await selectActiveGame(gid);
+            dlg.style.display = 'none';
+          });
+        }
+      }
+      dlg.style.display = 'flex';
+    }
+
+    document.getElementById('select-game').addEventListener('change', async (e) => {
+      try {
+        await selectActiveGame(e.target.value);
       } catch (err) {
         showBanner('Failed to switch game: ' + err.message);
       }
@@ -1704,32 +1839,36 @@
       const gameSel = document.getElementById('select-game');
       const gId = activeGameId();
       const gName = activeGameDisplay();
+      const meta = getGameMeta(gId);
       const isOblivion = gId === 'oblivion';
-      const modsFolder = isOblivion ? '~/Downloads/Oblivion-Mods' : '~/Downloads/Skyrim-Mods';
+      const modsFolder = meta.modsFolder;
 
       document.title = `Lodestone — ${gName} Mod Organizer & Crash Doctor`;
       if (badge) {
-        badge.textContent = isOblivion ? 'OBLIVION • HUD' : 'SKYRIM SE • HUD';
+        badge.textContent = meta.hudBadge;
       }
       if (gameSel && appData && Array.isArray(appData.installed_games) && appData.installed_games.length > 0) {
         const currentVal = gId;
         gameSel.innerHTML = appData.installed_games.map(g => {
-          const icon = g.game_id === 'oblivion' ? '🔥' : '🐉';
+          const gid = g.id || g.game_id;
+          const gm = getGameMeta(gid);
           const status = g.installed ? '' : ' (Not Installed)';
-          return `<option value="${escapeHtml(g.game_id)}"${g.installed ? '' : ' disabled'}>${icon} ${escapeHtml(g.display_name)}${status}</option>`;
+          return `<option value="${escapeHtml(gid)}">${gm.icon} ${escapeHtml(g.display_name)}${status}</option>`;
         }).join('');
         gameSel.value = currentVal;
       }
 
       const nexusSub = document.getElementById('nexus-scan-subtitle');
       if (nexusSub) {
-        nexusSub.innerHTML = isOblivion
-          ? `Lodestone automatically checks every archive in <code>${modsFolder}</code> (<code>.rar</code>, <code>.7z</code>, <code>.zip</code>) for Oblivion traps (nested folders, Linux uppercase folder bugs, incompatible Skyrim BSA v105 / Form 44 plugins, and missing required masters) before installing.`
-          : `Lodestone automatically checks every archive in <code>${modsFolder}</code> (<code>.rar</code>, <code>.7z</code>, <code>.zip</code>) for 6 common Skyrim SE traps (nested folders, FOMOD branches, Linux uppercase folder bugs, Form 43 headers, and missing required mods) before installing.`;
+        nexusSub.innerHTML = `Lodestone automatically checks every archive in <code>${modsFolder}</code> (<code>.rar</code>, <code>.7z</code>, <code>.zip</code>) for ${escapeHtml(gName)} traps (nested folders, Linux uppercase folder bugs, binary plugin/archive format mismatches, and missing required masters) before installing.`;
       }
       const installAllBtn = document.getElementById('btn-install-all-nexus');
       if (installAllBtn) {
         installAllBtn.textContent = `✨ Install All Verified Mods from ${modsFolder}`;
+      }
+      const sexlabWizBtn = document.getElementById('btn-sexlab-wizard');
+      if (sexlabWizBtn) {
+        sexlabWizBtn.style.display = gId === 'skyrim_se' ? 'inline-flex' : 'none';
       }
       const recHeading = document.getElementById('heading-nexus-recs');
       if (recHeading) {
@@ -1737,7 +1876,7 @@
       }
       const archHeading = document.getElementById('heading-nexus-archives');
       if (archHeading) {
-        archHeading.innerHTML = `🛡️ 7-Point "Will It Work?" Pre-Flight Verifier (Downloaded Archives in <code>${modsFolder}</code> &amp; Ready-Cache)`;
+        archHeading.innerHTML = `🛡️ Pre-Flight Verifier (Downloaded Archives in <code>${modsFolder}</code> &amp; Ready-Cache)`;
       }
       const recIntro = document.getElementById('records-intro-text');
       if (recIntro) {
@@ -1745,25 +1884,21 @@
       }
       const crashIntro = document.getElementById('crash-intro-text');
       if (crashIntro) {
-        crashIntro.textContent = isOblivion
-          ? 'Lodestone checks your real TES IV: Oblivion install (OBSE, Oblivion.ini, 4GB LAA flag, plugins, and Proton logs) and tells you what is wrong in plain English.'
-          : 'Lodestone checks your real Skyrim SE install (SKSE64, mod files, load order, and crash logs) and tells you what is wrong in plain English.';
+        crashIntro.textContent = `Lodestone checks your real ${gName} install (${meta.seName}, plugins, INI/VRAM settings, and Proton logs) and tells you what is wrong in plain English.`;
       }
       const launchTxt = document.getElementById('launch-btn-text');
       if (launchTxt) {
-        launchTxt.textContent = isOblivion ? 'LAUNCH OBLIVION' : 'LAUNCH SKYRIM';
+        launchTxt.textContent = meta.launchLabel;
       }
       const filterInput = document.getElementById('mod-filter-input');
       if (filterInput) {
-        filterInput.placeholder = isOblivion
-          ? 'Search by name or category (e.g. Shivering Isles, Knights, UOP)...'
-          : 'Search by name or category (e.g. Lighting, Perks, Lydia)...';
+        filterInput.placeholder = meta.placeholder;
       }
       const crashDumpSum = document.getElementById('crash-log-details-summary');
       if (crashDumpSum) {
-        crashDumpSum.textContent = isOblivion
-          ? '📋 View or Paste Raw Proton / Crash Log (Advanced)'
-          : '📋 View or Paste Raw CrashLogger Dump (Advanced)';
+        crashDumpSum.textContent = gId === 'skyrim_se'
+          ? '📋 View or Paste Raw CrashLogger Dump (Advanced)'
+          : '📋 View or Paste Raw Proton / Crash Log (Advanced)';
       }
       const realActive = viewMode === 'real' && appData && appData.real_skyrim;
       const demoRuleBox = document.getElementById('demo-rule-builder');
@@ -1790,10 +1925,35 @@
       return viewMode === 'real' && appData && appData.real_skyrim;
     }
 
-    function showBanner(msg) {
+    let __progressDepth = 0;
+    function setProgress(active, label = '⏳ Working...') {
+      const bar = document.getElementById('global-progress-bar');
+      const lbl = document.getElementById('global-progress-label');
+      if (!bar) return;
+      if (active) {
+        __progressDepth += 1;
+        if (lbl) lbl.textContent = label.startsWith('⏳') ? label : `⏳ ${label}`;
+        bar.classList.add('active');
+      } else {
+        __progressDepth = Math.max(0, __progressDepth - 1);
+        if (__progressDepth === 0) bar.classList.remove('active');
+      }
+    }
+
+    async function withProgress(label, fn) {
+      setProgress(true, label);
+      try {
+        return await fn();
+      } finally {
+        setProgress(false);
+      }
+    }
+
+    function showBanner(msg, isError = false) {
       const banner = document.getElementById('status-banner');
       const text = document.getElementById('status-banner-text');
-      text.textContent = msg;
+      text.textContent = isError && !String(msg).startsWith('⚠️') ? `⚠️ ${msg}` : msg;
+      banner.classList.toggle('error', !!isError);
       banner.classList.add('visible');
     }
 
@@ -1827,6 +1987,7 @@
         if (!selectedRealFormId && appData.real_skyrim && appData.real_skyrim.record_overlaps && appData.real_skyrim.record_overlaps.length > 0) {
           selectedRealFormId = appData.real_skyrim.record_overlaps[0].form_id_hex;
         }
+        showStartupGamePickerIfNeeded();
         updateModeButtonUI();
         renderAll();
       } catch (e) {
@@ -1835,18 +1996,27 @@
       }
     }
 
-    async function postAction(endpoint, payload = {}) {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+    async function postAction(endpoint, payload = {}, progressLabel = 'Applying action & refreshing...') {
+      return withProgress(progressLabel, async () => {
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (data.message) {
+            showBanner(data.message, data.ok === false || !res.ok);
+          } else if (!res.ok) {
+            showBanner(`Request failed (HTTP ${res.status})`, true);
+          }
+          await fetchWorkspace();
+          return data;
+        } catch (e) {
+          showBanner(`Action failed: ${e.message}`, true);
+          throw e;
+        }
       });
-      const data = await res.json();
-      if (data.message) {
-        showBanner(data.message);
-      }
-      await fetchWorkspace();
-      return data;
     }
 
     function renderAll() {
@@ -2122,11 +2292,11 @@
 
           const overlaps = rs.record_overlaps || [];
           const patchedCount = overlaps.filter(ov =>
-            (ov.current_winner || '').toLowerCase() === 'lodestone_lodestone_patch.esp' ||
-            (ov.touching_plugins || []).some(tp => (tp.plugin_filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp')
+            (ov.current_winner || '').toLowerCase() === 'ostryx_lodestone_patch.esp' ||
+            (ov.touching_plugins || []).some(tp => (tp.plugin_filename || '').toLowerCase() === 'ostryx_lodestone_patch.esp')
           ).length;
           const patchActive = (rs.user_mods || []).some(
-            m => (m.filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp' && m.enabled
+            m => (m.filename || '').toLowerCase() === 'ostryx_lodestone_patch.esp' && m.enabled
           );
 
           const doc = appData.doctor;
@@ -2487,22 +2657,24 @@
       archGrid.innerHTML = '';
 
       const pendingArchives = hub.verified_archives.filter(a => !a.is_installed && !a.is_stashed);
-      const doneArchives = hub.verified_archives.filter(a => a.is_installed || a.is_stashed);
+      const installedArchives = hub.verified_archives.filter(a => a.is_installed && !a.is_stashed);
+      const stashedArchives = hub.verified_archives.filter(a => a.is_stashed);
 
       if (pendingArchives.length === 0) {
-        const emptyFolder = activeGameId() === 'oblivion' ? '~/Downloads/Oblivion-Mods' : '~/Downloads/Skyrim-Mods';
+        const doneCount = installedArchives.length + stashedArchives.length;
+        const emptyFolder = getGameMeta(activeGameId()).modsFolder;
         const emptyCard = document.createElement('div');
         emptyCard.className = 'alert-card';
         emptyCard.style.borderInlineStartColor = 'var(--ok-color)';
         emptyCard.innerHTML = `
           <div>
             <h3>
-              <span>${doneArchives.length > 0 ? 'All Downloaded Archives Are Installed or Stashed ✓' : 'No Downloaded Archives Found Yet'}</span>
+              <span>${doneCount > 0 ? 'All Downloaded Archives Are Installed or Stashed ✓' : 'No Downloaded Archives Found Yet'}</span>
               <span class="badge badge-info">${escapeHtml(activeGameDisplay())}</span>
             </h3>
             <p style="margin:0.35rem 0 0; font-size:0.86rem; color:var(--text-muted);">
-              ${doneArchives.length > 0
-                ? `You have ${doneArchives.length} installed/stashed archive(s) tucked into the collapsed Archive Library section below.`
+              ${doneCount > 0
+                ? `You have ${doneCount} installed/stashed archive(s) tucked into the collapsed sections below.`
                 : `Save any <code>.zip</code>, <code>.7z</code>, or <code>.rar</code> mod archives for <strong>${escapeHtml(activeGameDisplay())}</strong> into <code>${emptyFolder}</code> and refresh or click <strong>Re-check</strong>.`}
             </p>
           </div>
@@ -2572,7 +2744,7 @@
         } else if (arch.is_installed) {
           const unBtn = document.createElement('button');
           unBtn.type = 'button';
-          unBtn.textContent = `✓ Installed in ${activeGameId() === 'oblivion' ? 'Oblivion' : 'Skyrim SE'} — Click to Uninstall Cleanly`;
+          unBtn.textContent = `✓ Installed in ${activeGameDisplay()} — Click to Uninstall Cleanly`;
           unBtn.addEventListener('click', () => {
             postAction('/api/nexus-uninstall', { archive_filename: arch.archive_filename });
           });
@@ -2581,7 +2753,7 @@
           const instBtn = document.createElement('button');
           instBtn.type = 'button';
           instBtn.className = 'btn-synth';
-          instBtn.textContent = `✨ Verify & Install into ${activeGameId() === 'oblivion' ? 'Oblivion' : 'Skyrim SE'}`;
+          instBtn.textContent = `✨ Verify & Install into ${activeGameDisplay()}`;
           instBtn.addEventListener('click', () => {
             postAction('/api/nexus-install', { archive_filename: arch.archive_filename });
           });
@@ -2654,19 +2826,23 @@
         archGrid.appendChild(buildArchiveCard(arch));
       }
 
-      if (doneArchives.length > 0) {
+      const appendCollapsibleSection = (titleHtml, items) => {
+        if (items.length === 0) return;
         const details = document.createElement('details');
         details.className = 'proof-details';
         details.style.marginTop = '0.75rem';
-        details.innerHTML = `<summary style="font-weight:700; font-size:0.9rem;">📦 Installed &amp; Stashed Archives (${doneArchives.length}) — Click to expand</summary>`;
+        details.innerHTML = `<summary style="font-weight:700; font-size:0.9rem;">${titleHtml}</summary>`;
         const inner = document.createElement('div');
         inner.style.cssText = 'display:flex; flex-direction:column; gap:0.85rem; margin-top:0.85rem;';
-        for (const arch of doneArchives) {
+        for (const arch of items) {
           inner.appendChild(buildArchiveCard(arch));
         }
         details.appendChild(inner);
         archGrid.appendChild(details);
-      }
+      };
+
+      appendCollapsibleSection(`📦 Installed Archives (${installedArchives.length}) — Click to expand`, installedArchives);
+      appendCollapsibleSection(`🗄️ Stashed Archives (${stashedArchives.length}) — Click to expand`, stashedArchives);
     }
 
     let synthLastLogLines = [];
@@ -2773,14 +2949,14 @@
         if (demoWrap) demoWrap.style.display = 'none';
         const overlaps = appData.real_skyrim.record_overlaps || [];
         const isPatchedOv = (ov) =>
-          (ov.current_winner || '').toLowerCase() === 'lodestone_lodestone_patch.esp' ||
-          (ov.touching_plugins || []).some(tp => (tp.plugin_filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp');
+          (ov.current_winner || '').toLowerCase() === 'ostryx_lodestone_patch.esp' ||
+          (ov.touching_plugins || []).some(tp => (tp.plugin_filename || '').toLowerCase() === 'ostryx_lodestone_patch.esp');
         const patchedCount = overlaps.filter(isPatchedOv).length;
         const containerTypes = new Set(['WRLD', 'CELL', 'NAVI']);
         const gameplayConflicts = overlaps.filter(ov => !isPatchedOv(ov) && !containerTypes.has(ov.rec_type));
         const containerCount = overlaps.filter(ov => !isPatchedOv(ov) && containerTypes.has(ov.rec_type)).length;
         const patchMod = (appData.real_skyrim.user_mods || []).find(
-          m => (m.filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp'
+          m => (m.filename || '').toLowerCase() === 'ostryx_lodestone_patch.esp'
         );
 
         document.getElementById('record-count-pill').textContent = patchedCount > 0
@@ -3123,7 +3299,7 @@
               <span>${summary}</span>
             </div>
             <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">
-              Target Game Runtime: <span class="mono" style="color:var(--neon-cyan);">${escapeHtml(r.runtime_version || (activeGameId() === 'oblivion' ? '1.2.0416 (Oblivion GOTY)' : 'unknown — launch once via skse64_loader.exe'))}</span>
+              Target Game Runtime: <span class="mono" style="color:var(--neon-cyan);">${escapeHtml(r.runtime_version || 'unknown')}</span>
             </div>
           </div>
           <button type="button" class="btn-primary" id="btn-doctor-rerun" style="display:inline-flex; align-items:center; gap:0.4rem;">
@@ -3323,7 +3499,7 @@
           if (onlyAttention && !needsAttention) continue;
           shown++;
 
-          const isPatch = (m.filename || '').toLowerCase() === 'lodestone_lodestone_patch.esp';
+          const isPatch = (m.filename || '').toLowerCase() === 'ostryx_lodestone_patch.esp';
           const tr = document.createElement('tr');
           if (!m.enabled) tr.style.opacity = '0.68';
           tr.innerHTML = `
@@ -3652,18 +3828,75 @@
           const data = await res.json();
           showBanner(data.message || `Launched ${activeGameDisplay()}`);
         } catch (e) {
-          const fallbackAppId = activeGameId() === 'oblivion' ? '22330' : '489830';
+          const fallbackAppId = getGameMeta(activeGameId()).appId;
           showBanner(`Launching via Steam URI: steam://rungameid/${fallbackAppId}`);
           window.location.href = `steam://rungameid/${fallbackAppId}`;
         } finally {
           setTimeout(() => {
             launchBtn.disabled = false;
-            launchBtn.innerHTML = `<span class="launch-icon">▶</span><span class="launch-text" id="launch-btn-text">${activeGameId() === 'oblivion' ? 'LAUNCH OBLIVION' : 'LAUNCH SKYRIM'}</span>`;
+            launchBtn.innerHTML = `<span class="launch-icon">▶</span><span class="launch-text" id="launch-btn-text">${getGameMeta(activeGameId()).launchLabel}</span>`;
             fetchTelemetry();
           }, 3500);
         }
       });
     }
+
+    async function openSexLabWizard() {
+      const modal = document.getElementById('sexlab-wizard-modal');
+      const list = document.getElementById('sexlab-wizard-checklist');
+      const summary = document.getElementById('sexlab-wizard-summary');
+      if (!modal || !list) return;
+      await withProgress('Scanning SexLab stack & prerequisites...', async () => {
+        const res = await fetch('/api/sexlab-wizard');
+        const rep = await res.json();
+        if (summary) {
+          summary.textContent = rep.sexlab_detected
+            ? `SexLab.esm detected • ${rep.fnis_packs_count} FNIS/SLAL pack(s) • ${rep.total_hkx_animations} animations`
+            : 'SexLab.esm not installed yet — check prerequisites below before installing.';
+        }
+        list.innerHTML = (rep.checklist || []).map(item => {
+          const badge = item.installed
+            ? '<span style="color:#4ade80;font-weight:700;font-size:12px;">✓ Ready</span>'
+            : '<span style="color:#f87171;font-weight:700;font-size:12px;">✗ Missing</span>';
+          const link = !item.installed && item.nexus_url
+            ? `<a href="${escapeHtml(item.nexus_url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#7dd3fc;text-decoration:none;">Get ↗</a>`
+            : '';
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #2d3748;border-radius:8px;background:#0b0f17;">
+            <div>
+              <div style="font-weight:600;font-size:13px;">${escapeHtml(item.name)}</div>
+              <div style="font-size:11.5px;color:#9ca3af;">${escapeHtml(item.detail)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">${link}${badge}</div>
+          </div>`;
+        }).join('');
+        modal.style.display = 'flex';
+      });
+    }
+
+    function setSexLabWizardStatus(msg, isError = false) {
+      const box = document.getElementById('sexlab-wizard-status');
+      if (!box) return;
+      box.style.display = 'block';
+      box.style.borderColor = isError ? 'rgba(239,68,68,0.7)' : 'rgba(45,212,191,0.6)';
+      box.style.background = isError ? 'rgba(127,29,29,0.35)' : 'rgba(19,78,74,0.35)';
+      box.style.color = isError ? '#fecaca' : '#99f6e4';
+      box.textContent = (isError ? '⚠️ ' : '✓ ') + msg;
+    }
+
+    document.getElementById('btn-sexlab-wizard')?.addEventListener('click', openSexLabWizard);
+    document.getElementById('btn-sexlab-wizard-close')?.addEventListener('click', () => {
+      document.getElementById('sexlab-wizard-modal').style.display = 'none';
+    });
+    document.getElementById('btn-sexlab-wizard-apply')?.addEventListener('click', async () => {
+      const pairing_mode = document.getElementById('sexlab-pairing-select').value;
+      const allow_creatures = document.getElementById('sexlab-creatures-check').checked;
+      const data = await postAction('/api/sexlab-wizard-apply', { allow_creatures, pairing_mode }, 'Applying SexLab animation preferences...');
+      setSexLabWizardStatus(data.message || 'Preferences applied.', data.ok === false);
+    });
+    document.getElementById('btn-sexlab-run-fnis')?.addEventListener('click', async () => {
+      const data = await postAction('/api/run-fnis', {}, 'Launching FNIS via Proton...');
+      setSexLabWizardStatus(data.message || 'FNIS launched.', data.ok === false);
+    });
 
     fetchWorkspace();
     fetchTelemetry();

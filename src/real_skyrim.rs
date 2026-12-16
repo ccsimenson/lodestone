@@ -56,19 +56,46 @@ pub fn lodestone_app_data_dir() -> PathBuf {
 pub enum GameKind {
     SkyrimSe,
     Oblivion,
+    Morrowind,
+    Fallout3,
+    FalloutNv,
+    Fallout4,
+    Starfield,
 }
 
 impl GameKind {
+    pub fn all() -> &'static [GameKind] {
+        &[
+            GameKind::SkyrimSe,
+            GameKind::Oblivion,
+            GameKind::Morrowind,
+            GameKind::Fallout3,
+            GameKind::FalloutNv,
+            GameKind::Fallout4,
+            GameKind::Starfield,
+        ]
+    }
+
     pub fn id(self) -> &'static str {
         match self {
             GameKind::SkyrimSe => "skyrim_se",
             GameKind::Oblivion => "oblivion",
+            GameKind::Morrowind => "morrowind",
+            GameKind::Fallout3 => "fallout3",
+            GameKind::FalloutNv => "fallout_nv",
+            GameKind::Fallout4 => "fallout4",
+            GameKind::Starfield => "starfield",
         }
     }
 
     pub fn from_str_id(s: &str) -> Self {
         match s.trim().to_lowercase().as_str() {
             "oblivion" | "tes4" | "tesiv" | "22330" => GameKind::Oblivion,
+            "morrowind" | "tes3" | "tesiii" | "22320" => GameKind::Morrowind,
+            "fallout3" | "fo3" | "22370" | "22300" => GameKind::Fallout3,
+            "fallout_nv" | "falloutnv" | "fnv" | "newvegas" | "22380" => GameKind::FalloutNv,
+            "fallout4" | "fo4" | "377160" => GameKind::Fallout4,
+            "starfield" | "sf" | "1716740" => GameKind::Starfield,
             _ => GameKind::SkyrimSe,
         }
     }
@@ -77,6 +104,11 @@ impl GameKind {
         match self {
             GameKind::SkyrimSe => "Skyrim Special Edition",
             GameKind::Oblivion => "TES IV: Oblivion",
+            GameKind::Morrowind => "TES III: Morrowind",
+            GameKind::Fallout3 => "Fallout 3",
+            GameKind::FalloutNv => "Fallout: New Vegas",
+            GameKind::Fallout4 => "Fallout 4",
+            GameKind::Starfield => "Starfield",
         }
     }
 
@@ -84,6 +116,11 @@ impl GameKind {
         match self {
             GameKind::SkyrimSe => "SKYRIM SE • HUD",
             GameKind::Oblivion => "OBLIVION • HUD",
+            GameKind::Morrowind => "MORROWIND • HUD",
+            GameKind::Fallout3 => "FALLOUT 3 • HUD",
+            GameKind::FalloutNv => "NEW VEGAS • HUD",
+            GameKind::Fallout4 => "FALLOUT 4 • HUD",
+            GameKind::Starfield => "STARFIELD • HUD",
         }
     }
 
@@ -91,6 +128,23 @@ impl GameKind {
         match self {
             GameKind::SkyrimSe => "489830",
             GameKind::Oblivion => "22330",
+            GameKind::Morrowind => "22320",
+            GameKind::Fallout3 => "22370",
+            GameKind::FalloutNv => "22380",
+            GameKind::Fallout4 => "377160",
+            GameKind::Starfield => "1716740",
+        }
+    }
+
+    pub fn steam_app_ids(self) -> &'static [&'static str] {
+        match self {
+            GameKind::SkyrimSe => &["489830"],
+            GameKind::Oblivion => &["22330"],
+            GameKind::Morrowind => &["22320"],
+            GameKind::Fallout3 => &["22370", "22300"],
+            GameKind::FalloutNv => &["22380"],
+            GameKind::Fallout4 => &["377160"],
+            GameKind::Starfield => &["1716740"],
         }
     }
 
@@ -98,6 +152,11 @@ impl GameKind {
         match self {
             GameKind::SkyrimSe => "skyrimspecialedition",
             GameKind::Oblivion => "oblivion",
+            GameKind::Morrowind => "morrowind",
+            GameKind::Fallout3 => "fallout3",
+            GameKind::FalloutNv => "newvegas",
+            GameKind::Fallout4 => "fallout4",
+            GameKind::Starfield => "starfield",
         }
     }
 
@@ -105,6 +164,30 @@ impl GameKind {
         match self {
             GameKind::SkyrimSe => "Skyrim Special Edition",
             GameKind::Oblivion => "Oblivion",
+            GameKind::Morrowind => "Morrowind",
+            GameKind::Fallout3 => "Fallout 3 goty",
+            GameKind::FalloutNv => "Fallout New Vegas",
+            GameKind::Fallout4 => "Fallout 4",
+            GameKind::Starfield => "Starfield",
+        }
+    }
+
+    pub fn steam_common_dirs(self) -> &'static [&'static str] {
+        match self {
+            GameKind::SkyrimSe => &["Skyrim Special Edition"],
+            GameKind::Oblivion => &["Oblivion"],
+            GameKind::Morrowind => &["Morrowind"],
+            GameKind::Fallout3 => &["Fallout 3 goty", "Fallout 3"],
+            GameKind::FalloutNv => &["Fallout New Vegas", "Fallout New Vegas enplczru"],
+            GameKind::Fallout4 => &["Fallout 4"],
+            GameKind::Starfield => &["Starfield"],
+        }
+    }
+
+    pub fn data_subdir(self) -> &'static str {
+        match self {
+            GameKind::Morrowind => "Data Files",
+            _ => "Data",
         }
     }
 
@@ -112,17 +195,99 @@ impl GameKind {
         match self {
             GameKind::SkyrimSe => "Skyrim Special Edition",
             GameKind::Oblivion => "Oblivion",
+            GameKind::Morrowind => "Morrowind",
+            GameKind::Fallout3 => "Fallout3",
+            GameKind::FalloutNv => "FalloutNV",
+            GameKind::Fallout4 => "Fallout4",
+            GameKind::Starfield => "Starfield",
         }
     }
 
     pub fn uses_asterisks_in_plugins_txt(self) -> bool {
-        matches!(self, GameKind::SkyrimSe)
+        matches!(self, GameKind::SkyrimSe | GameKind::Fallout4 | GameKind::Starfield)
+    }
+
+    pub fn uses_20byte_tes4_header(self) -> bool {
+        matches!(self, GameKind::Oblivion | GameKind::Fallout3 | GameKind::FalloutNv)
+    }
+
+    pub fn uses_tes3_header(self) -> bool {
+        matches!(self, GameKind::Morrowind)
+    }
+
+    pub fn uses_ba2_archives(self) -> bool {
+        matches!(self, GameKind::Fallout4 | GameKind::Starfield)
     }
 
     pub fn exe_name(self) -> &'static str {
         match self {
             GameKind::SkyrimSe => "SkyrimSE.exe",
             GameKind::Oblivion => "Oblivion.exe",
+            GameKind::Morrowind => "Morrowind.exe",
+            GameKind::Fallout3 => "Fallout3.exe",
+            GameKind::FalloutNv => "FalloutNV.exe",
+            GameKind::Fallout4 => "Fallout4.exe",
+            GameKind::Starfield => "Starfield.exe",
+        }
+    }
+
+    pub fn primary_esm_name(self) -> &'static str {
+        match self {
+            GameKind::SkyrimSe => "Skyrim.esm",
+            GameKind::Oblivion => "Oblivion.esm",
+            GameKind::Morrowind => "Morrowind.esm",
+            GameKind::Fallout3 => "Fallout3.esm",
+            GameKind::FalloutNv => "FalloutNV.esm",
+            GameKind::Fallout4 => "Fallout4.esm",
+            GameKind::Starfield => "Starfield.esm",
+        }
+    }
+
+    pub fn script_extender_name(self) -> &'static str {
+        match self {
+            GameKind::SkyrimSe => "SKSE64",
+            GameKind::Oblivion => "xOBSE",
+            GameKind::Morrowind => "MWSE",
+            GameKind::Fallout3 => "FOSE",
+            GameKind::FalloutNv => "NVSE",
+            GameKind::Fallout4 => "F4SE",
+            GameKind::Starfield => "SFSE",
+        }
+    }
+
+    pub fn script_extender_dir(self) -> &'static str {
+        match self {
+            GameKind::SkyrimSe => "skse/plugins/",
+            GameKind::Oblivion => "obse/plugins/",
+            GameKind::Morrowind => "mwse/",
+            GameKind::Fallout3 => "fose/plugins/",
+            GameKind::FalloutNv => "nvse/plugins/",
+            GameKind::Fallout4 => "f4se/plugins/",
+            GameKind::Starfield => "sfse/plugins/",
+        }
+    }
+
+    pub fn downloads_subdir(self) -> &'static str {
+        match self {
+            GameKind::SkyrimSe => "Skyrim-Mods",
+            GameKind::Oblivion => "Oblivion-Mods",
+            GameKind::Morrowind => "Morrowind-Mods",
+            GameKind::Fallout3 => "Fallout3-Mods",
+            GameKind::FalloutNv => "FalloutNV-Mods",
+            GameKind::Fallout4 => "Fallout4-Mods",
+            GameKind::Starfield => "Starfield-Mods",
+        }
+    }
+
+    pub fn scan_cache_filename(self) -> &'static str {
+        match self {
+            GameKind::SkyrimSe => "real_skyrim_scan.json",
+            GameKind::Oblivion => "real_oblivion_scan.json",
+            GameKind::Morrowind => "real_morrowind_scan.json",
+            GameKind::Fallout3 => "real_fallout3_scan.json",
+            GameKind::FalloutNv => "real_fallout_nv_scan.json",
+            GameKind::Fallout4 => "real_fallout4_scan.json",
+            GameKind::Starfield => "real_starfield_scan.json",
         }
     }
 }
@@ -138,22 +303,36 @@ pub struct InstalledGameInfo {
     pub plugins_txt: String,
 }
 
-/// Infers `GameKind` from a `Data/` directory path or contents (`Oblivion.esm` vs `Skyrim.esm`).
+/// Infers `GameKind` from a `Data/` directory path or contents (`Oblivion.esm`, `Fallout3.esm`, etc.).
 pub fn detect_game_kind_from_data_dir(data_dir: &Path) -> GameKind {
     if let Ok(rd) = fs::read_dir(data_dir) {
         for e in rd.flatten() {
             let low = e.file_name().to_string_lossy().to_lowercase();
-            if low == "oblivion.esm" {
-                return GameKind::Oblivion;
-            }
-            if low == "skyrim.esm" {
-                return GameKind::SkyrimSe;
+            match low.as_str() {
+                "oblivion.esm" => return GameKind::Oblivion,
+                "morrowind.esm" => return GameKind::Morrowind,
+                "fallout3.esm" => return GameKind::Fallout3,
+                "falloutnv.esm" => return GameKind::FalloutNv,
+                "fallout4.esm" => return GameKind::Fallout4,
+                "starfield.esm" => return GameKind::Starfield,
+                "skyrim.esm" => return GameKind::SkyrimSe,
+                _ => {}
             }
         }
     }
     let s = data_dir.to_string_lossy().to_lowercase();
-    if s.contains("/oblivion/") || s.ends_with("/oblivion/data") {
+    if s.contains("/oblivion") {
         GameKind::Oblivion
+    } else if s.contains("/morrowind") {
+        GameKind::Morrowind
+    } else if s.contains("/fallout 3") || s.contains("/fallout3") {
+        GameKind::Fallout3
+    } else if s.contains("/fallout new vegas") || s.contains("/falloutnv") {
+        GameKind::FalloutNv
+    } else if s.contains("/fallout 4") || s.contains("/fallout4") {
+        GameKind::Fallout4
+    } else if s.contains("/starfield") {
+        GameKind::Starfield
     } else {
         GameKind::SkyrimSe
     }
@@ -161,6 +340,21 @@ pub fn detect_game_kind_from_data_dir(data_dir: &Path) -> GameKind {
 
 fn active_game_file() -> PathBuf {
     lodestone_app_data_dir().join("active_game.txt")
+}
+
+/// Returns `true` if a game has been explicitly chosen (`LODESTONE_GAME` or `active_game.txt`).
+pub fn has_selected_active_game() -> bool {
+    if let Ok(val) = env::var("LODESTONE_GAME") {
+        if !val.trim().is_empty() {
+            return true;
+        }
+    }
+    if let Ok(saved) = fs::read_to_string(active_game_file()) {
+        if !saved.trim().is_empty() {
+            return true;
+        }
+    }
+    false
 }
 
 /// Returns the active selected game (`LODESTONE_GAME` env override > saved `active_game.txt` > SkyrimSe).
@@ -269,32 +463,56 @@ pub fn discover_game_paths(game: GameKind) -> (PathBuf, PathBuf) {
     let mut found_plugins: Option<PathBuf> = None;
 
     for lib in &steam_roots {
-        let cand_data = lib.join("steamapps/common").join(game.steam_common_dir()).join("Data");
-        if found_data.is_none() && cand_data.exists() {
-            found_data = Some(cand_data);
+        for common_dir in game.steam_common_dirs() {
+            let cand_data = lib.join("steamapps/common").join(common_dir).join(game.data_subdir());
+            if found_data.is_none() && cand_data.exists() {
+                found_data = Some(cand_data);
+                break;
+            }
+        }
+        if found_data.is_some() {
             break;
         }
     }
 
-    for lib in &steam_roots {
-        let pfx_dir = lib
-            .join("steamapps/compatdata")
-            .join(game.steam_app_id())
-            .join("pfx/drive_c/users/steamuser/AppData/Local")
-            .join(game.appdata_subdir());
-        if pfx_dir.exists() {
-            let p_upper = pfx_dir.join("Plugins.txt");
-            let p_lower = pfx_dir.join("plugins.txt");
-            if p_upper.exists() {
-                found_plugins = Some(p_upper);
-                break;
-            } else if p_lower.exists() {
-                found_plugins = Some(p_lower);
-                break;
-            } else {
-                found_plugins = Some(p_upper);
-                break;
+    if game == GameKind::Morrowind {
+        if let Some(ref d) = found_data {
+            if let Some(root) = d.parent() {
+                let mw_ini = root.join("Morrowind.ini");
+                if mw_ini.exists() {
+                    found_plugins = Some(mw_ini);
+                }
             }
+        }
+    }
+
+    for lib in &steam_roots {
+        if found_plugins.is_some() {
+            break;
+        }
+        for app_id in game.steam_app_ids() {
+            let pfx_dir = lib
+                .join("steamapps/compatdata")
+                .join(app_id)
+                .join("pfx/drive_c/users/steamuser/AppData/Local")
+                .join(game.appdata_subdir());
+            if pfx_dir.exists() {
+                let p_upper = pfx_dir.join("Plugins.txt");
+                let p_lower = pfx_dir.join("plugins.txt");
+                if p_upper.exists() {
+                    found_plugins = Some(p_upper);
+                    break;
+                } else if p_lower.exists() {
+                    found_plugins = Some(p_lower);
+                    break;
+                } else {
+                    found_plugins = Some(p_upper);
+                    break;
+                }
+            }
+        }
+        if found_plugins.is_some() {
+            break;
         }
     }
 
@@ -308,15 +526,19 @@ pub fn discover_game_paths(game: GameKind) -> (PathBuf, PathBuf) {
         default_root
             .join("steamapps/common")
             .join(game.steam_common_dir())
-            .join("Data")
+            .join(game.data_subdir())
     });
     let plugins_txt = found_plugins.unwrap_or_else(|| {
-        default_root
-            .join("steamapps/compatdata")
-            .join(game.steam_app_id())
-            .join("pfx/drive_c/users/steamuser/AppData/Local")
-            .join(game.appdata_subdir())
-            .join("Plugins.txt")
+        if game == GameKind::Morrowind {
+            data_dir.parent().unwrap_or(&default_root).join("Morrowind.ini")
+        } else {
+            default_root
+                .join("steamapps/compatdata")
+                .join(game.steam_app_id())
+                .join("pfx/drive_c/users/steamuser/AppData/Local")
+                .join(game.appdata_subdir())
+                .join("Plugins.txt")
+        }
     });
 
     (data_dir, plugins_txt)
@@ -324,8 +546,9 @@ pub fn discover_game_paths(game: GameKind) -> (PathBuf, PathBuf) {
 
 /// Lists all games supported by Lodestone and whether each is installed on this system.
 pub fn discover_installed_games() -> Vec<InstalledGameInfo> {
-    [GameKind::SkyrimSe, GameKind::Oblivion]
-        .into_iter()
+    GameKind::all()
+        .iter()
+        .copied()
         .map(|g| {
             let (data_dir, plugins_txt) = discover_game_paths(g);
             InstalledGameInfo {
@@ -764,6 +987,45 @@ fn friendly_record_type(rec_type: &str) -> String {
 fn is_base_or_cc_plugin(game: GameKind, lower_name: &str) -> bool {
     match game {
         GameKind::Oblivion => lower_name == "oblivion.esm",
+        GameKind::Morrowind => lower_name == "morrowind.esm",
+        GameKind::Fallout3 => {
+            lower_name == "fallout3.esm"
+                || lower_name == "anchorage.esm"
+                || lower_name == "thepitt.esm"
+                || lower_name == "brokensteel.esm"
+                || lower_name == "pointlookout.esm"
+                || lower_name == "zeta.esm"
+        }
+        GameKind::FalloutNv => {
+            lower_name == "falloutnv.esm"
+                || lower_name == "deadmoney.esm"
+                || lower_name == "honesthearts.esm"
+                || lower_name == "oldworldblues.esm"
+                || lower_name == "lonesomeroad.esm"
+                || lower_name == "gunrunnersarsenal.esm"
+                || lower_name == "caravanpack.esm"
+                || lower_name == "classicpack.esm"
+                || lower_name == "mercenarypack.esm"
+                || lower_name == "tribalpack.esm"
+        }
+        GameKind::Fallout4 => {
+            lower_name == "fallout4.esm"
+                || lower_name == "dlcrobot.esm"
+                || lower_name == "dlcworkshop01.esm"
+                || lower_name == "dlccoast.esm"
+                || lower_name == "dlcworkshop02.esm"
+                || lower_name == "dlcworkshop03.esm"
+                || lower_name == "dlcnukaworld.esm"
+                || lower_name.starts_with("cc")
+        }
+        GameKind::Starfield => {
+            lower_name == "starfield.esm"
+                || lower_name == "shatteredspace.esm"
+                || lower_name == "constellation.esm"
+                || lower_name == "oldmars.esm"
+                || lower_name == "blueprintships-starfield.esm"
+                || lower_name.starts_with("sfbgs")
+        }
         GameKind::SkyrimSe => {
             lower_name == "skyrim.esm"
                 || lower_name == "update.esm"
@@ -908,15 +1170,36 @@ pub fn scan_real_skyrim_installation(
     // 2. Read Proton Plugins.txt (Skyrim SE uses `*plugin.esp` for enabled; Oblivion has no asterisks and lists enabled plugins only)
     let plugins_raw = fs::read_to_string(plugins_txt_path).unwrap_or_default();
     let mut plugins_txt_entries: Vec<(String, bool)> = Vec::new();
-    for line in plugins_raw.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('#') {
-            continue;
+    if game == GameKind::Morrowind {
+        let mut in_game_files = false;
+        for line in plugins_raw.lines() {
+            let trimmed = line.trim();
+            if trimmed.starts_with('[') && trimmed.ends_with(']') {
+                in_game_files = trimmed.eq_ignore_ascii_case("[Game Files]");
+                continue;
+            }
+            if in_game_files {
+                if let Some((k, v)) = trimmed.split_once('=') {
+                    if k.trim().to_lowercase().starts_with("gamefile") {
+                        let name = v.trim().to_string();
+                        if !name.is_empty() {
+                            plugins_txt_entries.push((name, true));
+                        }
+                    }
+                }
+            }
         }
-        if let Some(stripped) = trimmed.strip_prefix('*') {
-            plugins_txt_entries.push((stripped.trim().to_string(), true));
-        } else {
-            plugins_txt_entries.push((trimmed.to_string(), !uses_asterisks));
+    } else {
+        for line in plugins_raw.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            if let Some(stripped) = trimmed.strip_prefix('*') {
+                plugins_txt_entries.push((stripped.trim().to_string(), true));
+            } else {
+                plugins_txt_entries.push((trimmed.to_string(), !uses_asterisks));
+            }
         }
     }
 
@@ -1126,7 +1409,7 @@ pub fn scan_real_skyrim_installation(
 
     // Issue A: Missing Master `Lucien.esp` for `lucien-anniversaryedition-patch.esp`
     for m in &user_mods {
-        if !m.missing_masters.is_empty() {
+        if m.enabled && !m.missing_masters.is_empty() {
             issues.push(RealIssueAlert {
                 id: format!("missing-master-{}", m.filename),
                 severity: "CRITICAL".to_string(),
@@ -1137,13 +1420,29 @@ pub fn scan_real_skyrim_installation(
                     m.missing_masters.join(", ")
                 ),
                 mods_involved: format!("{}  ➔  Requires {}", m.filename, m.missing_masters.join(", ")),
-                explanation: format!(
-                    "You downloaded the Anniversary Edition patch for Lucien (`{}`), but the main Lucien follower mod (`{}`) is not in your Skyrim Data folder. Enabling this patch without the main mod will crash Skyrim on startup.",
-                    m.filename,
-                    m.missing_masters.join(", ")
-                ),
+                explanation: if m.filename.to_lowercase().contains("lucien")
+                    || m.missing_masters.iter().any(|x| x.to_lowercase().contains("lucien"))
+                {
+                    format!(
+                        "You downloaded a patch for Lucien (`{}`), but the main Lucien follower mod (`{}`) is not in your {} {} folder. Enabling this patch without the main mod will crash {} on startup.",
+                        m.filename,
+                        m.missing_masters.join(", "),
+                        game.display_name(),
+                        game.data_subdir(),
+                        game.display_name()
+                    )
+                } else {
+                    format!(
+                        "Plugin `{}` requires `{}` as a master, which is missing from your {} {} folder. Enabling it without its required master(s) will crash {} on startup.",
+                        m.filename,
+                        m.missing_masters.join(", "),
+                        game.display_name(),
+                        game.data_subdir(),
+                        game.display_name()
+                    )
+                },
                 fix_action: "clean_missing_master_patch".to_string(),
-                fix_label: "Safely Disable & Remove Orphaned Lucien Patch from Load Order".to_string(),
+                fix_label: format!("Safely Disable `{}` from Load Order", m.filename),
                 technical_detail: format!("TES4 MAST header requires missing file `{}`", m.missing_masters.join(", ")),
             });
         }
@@ -1321,10 +1620,14 @@ pub fn scan_real_skyrim_installation(
             .find_map(|(_, r)| (!r.full_name.is_empty()).then(|| r.full_name.clone()))
             .unwrap_or_else(|| {
                 if rec_type == "WRLD" && local_id == 0x00003C {
-                    if game == GameKind::Oblivion {
-                        "Cyrodiil (Tamriel Overworld & World Map)".to_string()
-                    } else {
-                        "Tamriel (Main Skyrim Overworld & World Map)".to_string()
+                    match game {
+                        GameKind::Oblivion => "Cyrodiil (Tamriel Overworld & World Map)".to_string(),
+                        GameKind::Morrowind => "Vvardenfell (Morrowind Overworld)".to_string(),
+                        GameKind::Fallout3 => "Capital Wasteland (Overworld & World Map)".to_string(),
+                        GameKind::FalloutNv => "Mojave Wasteland (Overworld & World Map)".to_string(),
+                        GameKind::Fallout4 => "Commonwealth (Overworld & World Map)".to_string(),
+                        GameKind::Starfield => "Settled Systems (Worldspace)".to_string(),
+                        GameKind::SkyrimSe => "Tamriel (Main Skyrim Overworld & World Map)".to_string(),
                     }
                 } else {
                     editor_id.clone()
@@ -1493,12 +1796,69 @@ pub fn apply_fixes_to_real_plugins_txt(
         _ => {}
     }
 
+    if game == GameKind::Morrowind {
+        let raw_ini = fs::read_to_string(plugins_txt_path).unwrap_or_default();
+        let mut out_lines: Vec<String> = Vec::new();
+        let mut in_game_files = false;
+        let mut wrote_section = false;
+        let mut game_files: Vec<String> = vec!["Morrowind.esm".to_string()];
+        let base_ts = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_020_211_200); // 2002-05-01
+        if let Ok(f) = fs::OpenOptions::new().write(true).open(data_dir.join("Morrowind.esm")) {
+            let _ = f.set_modified(base_ts);
+        }
+        for (idx, m) in mods.iter().enumerate() {
+            if let Ok(f) = fs::OpenOptions::new().write(true).open(data_dir.join(&m.filename)) {
+                let ts = base_ts + std::time::Duration::from_secs(((idx + 1) as u64) * 60);
+                let _ = f.set_modified(ts);
+            }
+            if m.enabled && m.missing_masters.is_empty() && !m.filename.eq_ignore_ascii_case("Morrowind.esm") {
+                game_files.push(m.filename.clone());
+            }
+        }
+        for line in raw_ini.lines() {
+            let trimmed = line.trim();
+            if trimmed.starts_with('[') && trimmed.ends_with(']') {
+                if in_game_files {
+                    in_game_files = false;
+                }
+                if trimmed.eq_ignore_ascii_case("[Game Files]") {
+                    in_game_files = true;
+                    wrote_section = true;
+                    out_lines.push("[Game Files]".to_string());
+                    for (i, gf) in game_files.iter().enumerate() {
+                        out_lines.push(format!("GameFile{}={}", i, gf));
+                    }
+                    continue;
+                }
+            }
+            if !in_game_files {
+                out_lines.push(line.to_string());
+            }
+        }
+        if !wrote_section {
+            out_lines.push("[Game Files]".to_string());
+            for (i, gf) in game_files.iter().enumerate() {
+                out_lines.push(format!("GameFile{}={}", i, gf));
+            }
+        }
+        fs::write(plugins_txt_path, out_lines.join("\r\n") + "\r\n")?;
+        return Ok(format!(
+            "Updated Morrowind.ini [Game Files] & file load-order timestamps (Backup preserved at {})",
+            bak_path.display()
+        ));
+    }
+
     if !uses_asterisks {
-        // TES IV: Oblivion: no `*` asterisks; only enabled plugins appear in Plugins.txt,
+        // Oblivion / Fallout 3 / Fallout: New Vegas: no `*` asterisks; only enabled plugins appear in Plugins.txt,
         // and engine load order uses file modification timestamps (`mtime`) in Data/.
-        let mut out = String::from("# This file is used by Oblivion to keep track of your downloaded content.\r\n# Optimized by Lodestone (Backup saved at Plugins.txt.lodestone.bak)\r\nOblivion.esm\r\n");
-        let base_ts = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_142_812_800); // 2006-03-20 release baseline
-        if let Ok(f) = fs::OpenOptions::new().write(true).open(data_dir.join("Oblivion.esm")) {
+        let primary_esm = game.primary_esm_name();
+        let mut out = format!(
+            "# This file is used by {} to keep track of your downloaded content.\r\n# Optimized by Lodestone (Backup saved at Plugins.txt.lodestone.bak)\r\n{}\r\n",
+            game.display_name(),
+            primary_esm
+        );
+        let base_ts = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_142_812_800);
+        if let Ok(f) = fs::OpenOptions::new().write(true).open(data_dir.join(primary_esm)) {
             let _ = f.set_modified(base_ts);
         }
         for (idx, m) in mods.iter().enumerate() {
@@ -1515,7 +1875,8 @@ pub fn apply_fixes_to_real_plugins_txt(
         }
         fs::write(plugins_txt_path, out)?;
         return Ok(format!(
-            "Updated TES IV: Oblivion Plugins.txt & file load-order timestamps (Backup preserved at {})",
+            "Updated {} Plugins.txt & file load-order timestamps (Backup preserved at {})",
+            game.display_name(),
             bak_path.display()
         ));
     }

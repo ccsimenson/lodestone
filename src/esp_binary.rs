@@ -330,10 +330,80 @@ pub fn parse_binary_plugin_with_limit(
     let mut header_buf = [0u8; 24];
     file.read_exact(&mut header_buf)?;
 
+    if &header_buf[0..4] == b"TES3" {
+        file.seek(SeekFrom::Start(16))?;
+        let tes3_size = u32::from_le_bytes([header_buf[4], header_buf[5], header_buf[6], header_buf[7]]) as usize;
+        let tes3_read_len = tes3_size.min(64 * 1024);
+        let mut tes3_payload = vec![0u8; tes3_read_len];
+        let n = file.read(&mut tes3_payload)?;
+        tes3_payload.truncate(n);
+
+        let mut author = String::from("Unknown");
+        let mut description = String::new();
+        let mut masters = Vec::new();
+        let mut hedr_version = 1.30f32;
+        let mut total_records_count = 0usize;
+
+        let mut pos = 0usize;
+        while pos + 8 <= tes3_payload.len() {
+            let sig = &tes3_payload[pos..pos + 4];
+            let sub_len = u32::from_le_bytes([
+                tes3_payload[pos + 4],
+                tes3_payload[pos + 5],
+                tes3_payload[pos + 6],
+                tes3_payload[pos + 7],
+            ]) as usize;
+            pos += 8;
+            if pos + sub_len > tes3_payload.len() {
+                break;
+            }
+            let payload = &tes3_payload[pos..pos + sub_len];
+            match sig {
+                b"HEDR" if sub_len >= 4 => {
+                    hedr_version = f32::from_le_bytes([payload[0], payload[1], payload[2], payload[3]]);
+                    if sub_len >= 40 {
+                        author = decode_zt_string(&payload[8..40]);
+                    }
+                    if sub_len >= 296 {
+                        description = decode_zt_string(&payload[40..296]);
+                    }
+                    if sub_len >= 300 {
+                        total_records_count = u32::from_le_bytes([
+                            payload[296], payload[297], payload[298], payload[299],
+                        ]) as usize;
+                    }
+                }
+                b"MAST" => masters.push(decode_zt_string(payload)),
+                _ => {}
+            }
+            pos += sub_len;
+        }
+        let lower_name = filename.to_lowercase();
+        let is_esm = lower_name.ends_with(".esm");
+        return Ok(ParsedPlugin {
+            filename,
+            mod_id: mod_id.to_string(),
+            mod_name: mod_name.to_string(),
+            is_esm,
+            is_esl: false,
+            form_version: 0,
+            hedr_version,
+            author,
+            description,
+            masters,
+            file_size_bytes,
+            total_records_count,
+            deleted_records_count: 0,
+            record_type_counts: BTreeMap::new(),
+            header_hex_preview: bytes_to_hex(&header_buf, 16),
+            records: Vec::new(),
+        });
+    }
+
     if &header_buf[0..4] != b"TES4" {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("File {} is not a valid TES4 binary plugin", filename),
+            format!("File {} is not a valid TES3/TES4 binary plugin", filename),
         ));
     }
 

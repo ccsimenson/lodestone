@@ -428,3 +428,272 @@ pub fn classify_loverslab_plugin_tier(filename_lower: &str) -> Option<(usize, &'
     }
     None
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SexLabWizardCheckItem {
+    pub name: String,
+    pub installed: bool,
+    pub detail: String,
+    pub nexus_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SexLabWizardReport {
+    pub sexlab_detected: bool,
+    pub checklist: Vec<SexLabWizardCheckItem>,
+    pub fnis_packs_count: usize,
+    pub total_hkx_animations: usize,
+    pub safety_blocked_items: Vec<String>,
+}
+
+const UNDERAGE_BLOCK_TERMS: &[&str] = &[
+    "loli", "shota", "underage", "pedophil", "csam", "child_sex", "childsex",
+];
+
+pub fn build_sexlab_wizard_report() -> io::Result<SexLabWizardReport> {
+    let (data_dir, _) = discover_skyrim_paths();
+    let ll = scan_and_heal_loverslab_environment(false)?;
+
+    let has_ci = |rel: &str| -> bool {
+        let p = data_dir.join(rel);
+        if p.exists() {
+            return true;
+        }
+        if let (Some(parent), Some(fname)) = (p.parent(), p.file_name().and_then(|n| n.to_str())) {
+            if let Ok(rd) = fs::read_dir(parent) {
+                return rd.flatten().any(|e| {
+                    e.file_name().to_string_lossy().eq_ignore_ascii_case(fname)
+                });
+            }
+        }
+        false
+    };
+
+    let sexlab_detected = has_ci("SexLab.esm");
+    let mut safety_blocked_items = Vec::new();
+    if let Ok(rd) = fs::read_dir(&data_dir) {
+        for e in rd.flatten() {
+            let low = e.file_name().to_string_lossy().to_lowercase();
+            if UNDERAGE_BLOCK_TERMS.iter().any(|t| low.contains(t)) {
+                safety_blocked_items.push(e.file_name().to_string_lossy().to_string());
+            }
+        }
+    }
+
+    let checklist = vec![
+        SexLabWizardCheckItem {
+            name: "SKSE64 (Script Extender)".to_string(),
+            installed: ll.skse64_installed,
+            detail: if ll.skse64_installed { "skse64_loader.exe present".to_string() } else { "Required for all SexLab scripts".to_string() },
+            nexus_url: "https://skse.silverlock.org/".to_string(),
+        },
+        SexLabWizardCheckItem {
+            name: "Address Library for SKSE Plugins".to_string(),
+            installed: ll.address_library_installed,
+            detail: if ll.address_library_installed { "versionlib-*.bin present".to_string() } else { "Required by PapyrusUtil / JContainers / SexLabUtil".to_string() },
+            nexus_url: "https://www.nexusmods.com/skyrimspecialedition/mods/32444".to_string(),
+        },
+        SexLabWizardCheckItem {
+            name: "SkyUI (MCM Menus)".to_string(),
+            installed: has_ci("SkyUI_SE.esp"),
+            detail: if has_ci("SkyUI_SE.esp") { "SkyUI_SE.esp present".to_string() } else { "Needed to configure SexLab & SLAL in-game".to_string() },
+            nexus_url: "https://www.nexusmods.com/skyrimspecialedition/mods/12604".to_string(),
+        },
+        SexLabWizardCheckItem {
+            name: "PapyrusUtil SE".to_string(),
+            installed: has_ci("SKSE/Plugins/PapyrusUtil.dll"),
+            detail: if has_ci("SKSE/Plugins/PapyrusUtil.dll") { "PapyrusUtil.dll present".to_string() } else { "Required for SexLab animation & storage".to_string() },
+            nexus_url: "https://www.nexusmods.com/skyrimspecialedition/mods/13048".to_string(),
+        },
+        SexLabWizardCheckItem {
+            name: "JContainers SE".to_string(),
+            installed: has_ci("SKSE/Plugins/JContainers64.dll"),
+            detail: if has_ci("SKSE/Plugins/JContainers64.dll") { "JContainers64.dll present".to_string() } else { "Required by SLAL & many SexLab addons".to_string() },
+            nexus_url: "https://www.nexusmods.com/skyrimspecialedition/mods/16495".to_string(),
+        },
+        SexLabWizardCheckItem {
+            name: "UIExtensions".to_string(),
+            installed: has_ci("UIExtensions.esp"),
+            detail: if has_ci("UIExtensions.esp") { "UIExtensions.esp present".to_string() } else { "Recommended for SexLab selection wheels".to_string() },
+            nexus_url: "https://www.nexusmods.com/skyrimspecialedition/mods/17561".to_string(),
+        },
+        SexLabWizardCheckItem {
+            name: "XP32 Maximum Skeleton (XPMSSE)".to_string(),
+            installed: ll.xpmsse_skeleton_intact,
+            detail: ll.skeleton_summary.clone(),
+            nexus_url: "https://www.nexusmods.com/skyrimspecialedition/mods/1988".to_string(),
+        },
+        SexLabWizardCheckItem {
+            name: "FNIS / Pandora Behavior Engine".to_string(),
+            installed: has_ci("FNIS.esp") || !ll.behavior_engine_detected.to_lowercase().contains("missing"),
+            detail: ll.behavior_engine_detected.clone(),
+            nexus_url: "https://www.nexusmods.com/skyrimspecialedition/mods/3038".to_string(),
+        },
+        SexLabWizardCheckItem {
+            name: "SexLab Framework (SexLab.esm)".to_string(),
+            installed: sexlab_detected,
+            detail: if sexlab_detected { "SexLab.esm installed in Data/".to_string() } else { "Core master not installed yet".to_string() },
+            nexus_url: "https://www.loverslab.com/files/file/20058-sexlab-se-anniversary-edition/".to_string(),
+        },
+    ];
+
+    Ok(SexLabWizardReport {
+        sexlab_detected,
+        checklist,
+        fnis_packs_count: ll.fnis_slal_packs.len(),
+        total_hkx_animations: ll.total_hkx_animations,
+        safety_blocked_items,
+    })
+}
+
+pub fn apply_sexlab_wizard_preferences(allow_creatures: bool, pairing_mode: &str) -> io::Result<String> {
+    let (data_dir, _) = discover_skyrim_paths();
+
+    // Hard safety guard: strictly adult-only content
+    if let Ok(rd) = fs::read_dir(&data_dir) {
+        for e in rd.flatten() {
+            let low = e.file_name().to_string_lossy().to_lowercase();
+            if UNDERAGE_BLOCK_TERMS.iter().any(|t| low.contains(t)) {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    format!(
+                        "BLOCKED: '{}' violates Lodestone's strict adult-only safety policy (no underage/CSAM content).",
+                        e.file_name().to_string_lossy()
+                    ),
+                ));
+            }
+        }
+    }
+
+    let mut disabled_count = 0usize;
+    let mut restored_count = 0usize;
+
+    let mut toggle_file = |path: &Path, should_disable: bool| {
+        let s = path.to_string_lossy();
+        if should_disable && !s.ends_with(".disabled") {
+            let dst = Path::new(&format!("{}.disabled", s)).to_path_buf();
+            if fs::rename(path, &dst).is_ok() {
+                disabled_count += 1;
+            }
+        } else if !should_disable && s.ends_with(".disabled") {
+            let trimmed = s.trim_end_matches(".disabled");
+            if fs::rename(path, Path::new(trimmed)).is_ok() {
+                restored_count += 1;
+            }
+        }
+    };
+
+    // Walk animation folders and SLAnims/json for creature & pairing packs
+    let anim_root = data_dir.join("meshes/actors/character/animations");
+    if let Ok(dirs) = fs::read_dir(&anim_root) {
+        for d in dirs.flatten() {
+            if let Ok(files) = fs::read_dir(d.path()) {
+                for f in files.flatten() {
+                    let fname = f.file_name().to_string_lossy().to_lowercase();
+                    if !(fname.starts_with("fnis_") && (fname.ends_with("_list.txt") || fname.ends_with("_list.txt.disabled"))) {
+                        continue;
+                    }
+                    let is_creature = fname.contains("creature");
+                    let is_straight_only = fname.contains("straight") || fname.contains("_mf_") || fname.contains("m2f");
+                    let is_lesbian_only = fname.contains("lesbian") || fname.contains("f2f");
+                    let is_gay_only = fname.contains("gay") || fname.contains("m2m");
+
+                    let disable_for_creature = is_creature && !allow_creatures;
+                    let disable_for_pairing = match pairing_mode {
+                        "gay_male" => is_straight_only || is_lesbian_only,
+                        "lesbian" => is_straight_only || is_gay_only,
+                        "straight" => is_gay_only || is_lesbian_only,
+                        _ => false,
+                    };
+                    toggle_file(&f.path(), disable_for_creature || disable_for_pairing);
+                }
+            }
+        }
+    }
+
+    let slal_dir = data_dir.join("SLAnims/json");
+    if let Ok(files) = fs::read_dir(&slal_dir) {
+        for f in files.flatten() {
+            let fname = f.file_name().to_string_lossy().to_lowercase();
+            if !(fname.ends_with(".json") || fname.ends_with(".json.disabled")) {
+                continue;
+            }
+            let is_creature = fname.contains("creature");
+            if is_creature {
+                toggle_file(&f.path(), !allow_creatures);
+            }
+        }
+    }
+
+    Ok(format!(
+        "SexLab Wizard applied ({} pairing mode, creatures {}): disabled {} pack(s), restored {} pack(s). Click 'Run FNIS' below to regenerate behavior files.",
+        pairing_mode,
+        if allow_creatures { "enabled" } else { "disabled" },
+        disabled_count,
+        restored_count
+    ))
+}
+
+/// Launches `GenerateFNISforUsers.exe` via Steam Proton's Wine using the Skyrim SE prefix.
+pub fn run_fnis_generator() -> io::Result<String> {
+    let (data_dir, plugins_txt) = discover_skyrim_paths();
+    let candidates = [
+        data_dir.join("tools/GenerateFNIS_for_Users/GenerateFNISforUsers.exe"),
+        data_dir.join("Tools/GenerateFNIS_for_Users/GenerateFNISforUsers.exe"),
+        data_dir.join("tools/generatefnis_for_users/GenerateFNISforUsers.exe"),
+    ];
+    let fnis_exe = candidates.into_iter().find(|p| p.is_file()).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "GenerateFNISforUsers.exe not found in Data/tools/GenerateFNIS_for_Users/.",
+        )
+    })?;
+
+    let home = crate::real_skyrim::user_home_dir();
+    let steam_bases = [home.join(".local/share/Steam"), home.join(".steam/steam")];
+    let mut found_steam_root = None;
+    let mut proton_script = None;
+    for base in &steam_bases {
+        for proton_dir in [
+            "steamapps/common/Proton - Experimental/proton",
+            "steamapps/common/Proton 9.0 (Beta)/proton",
+            "steamapps/common/Proton 9.0/proton",
+            "steamapps/common/Proton 8.0/proton",
+        ] {
+            let cand = base.join(proton_dir);
+            if cand.is_file() {
+                found_steam_root = Some(base.clone());
+                proton_script = Some(cand);
+                break;
+            }
+        }
+        if proton_script.is_some() {
+            break;
+        }
+    }
+
+    let mut cmd = if let Some(proton_bin) = proton_script {
+        let mut c = std::process::Command::new("python3");
+        c.arg(proton_bin).arg("run").arg(&fnis_exe);
+        if let Some(root) = found_steam_root {
+            c.env("STEAM_COMPAT_CLIENT_INSTALL_PATH", &root);
+        }
+        let pfx_str = plugins_txt.to_string_lossy().to_string();
+        if let Some(idx) = pfx_str.find("/pfx/") {
+            c.env("STEAM_COMPAT_DATA_PATH", &pfx_str[..idx]);
+        }
+        c
+    } else {
+        let mut c = std::process::Command::new("wine");
+        c.arg(&fnis_exe);
+        c
+    };
+
+    if let Some(work_dir) = fnis_exe.parent() {
+        cmd.current_dir(work_dir);
+    }
+
+    cmd.spawn()?;
+
+    Ok("Launched GenerateFNISforUsers.exe via Steam Proton — click 'Update FNIS Behavior' in the FNIS window, then close it when finished.".to_string())
+}

@@ -342,103 +342,130 @@ pub fn resolve_missing_master(
     }
 }
 
-/// Automatically configures SkyrimPrefs.ini or Oblivion.ini for Borderless/Windowed mode and safe DXVK memory footprint.
+fn prefs_ini_relpath_for_game(game: crate::real_skyrim::GameKind) -> Option<&'static str> {
+    match game {
+        crate::real_skyrim::GameKind::SkyrimSe => Some("Documents/My Games/Skyrim Special Edition/SkyrimPrefs.ini"),
+        crate::real_skyrim::GameKind::Oblivion => Some("Documents/My Games/Oblivion/Oblivion.ini"),
+        crate::real_skyrim::GameKind::Fallout3 => Some("Documents/My Games/Fallout3/FalloutPrefs.ini"),
+        crate::real_skyrim::GameKind::FalloutNv => Some("Documents/My Games/FalloutNV/FalloutPrefs.ini"),
+        crate::real_skyrim::GameKind::Fallout4 => Some("Documents/My Games/Fallout4/Fallout4Prefs.ini"),
+        crate::real_skyrim::GameKind::Starfield => Some("Documents/My Games/Starfield/StarfieldPrefs.ini"),
+        crate::real_skyrim::GameKind::Morrowind => None,
+    }
+}
+
+fn detect_game_for_tuning(game_root: &Path, plugins_txt: &Path) -> crate::real_skyrim::GameKind {
+    let data_dir = if game_root.join("Data Files").exists() {
+        game_root.join("Data Files")
+    } else {
+        game_root.join("Data")
+    };
+    if data_dir.exists() {
+        return crate::real_skyrim::detect_game_kind_from_data_dir(&data_dir);
+    }
+    let p_low = plugins_txt.to_string_lossy().to_lowercase();
+    if p_low.contains("oblivion") {
+        crate::real_skyrim::GameKind::Oblivion
+    } else if p_low.contains("fallout4") {
+        crate::real_skyrim::GameKind::Fallout4
+    } else if p_low.contains("falloutnv") {
+        crate::real_skyrim::GameKind::FalloutNv
+    } else if p_low.contains("fallout3") {
+        crate::real_skyrim::GameKind::Fallout3
+    } else if p_low.contains("starfield") {
+        crate::real_skyrim::GameKind::Starfield
+    } else if p_low.contains("morrowind") {
+        crate::real_skyrim::GameKind::Morrowind
+    } else {
+        crate::real_skyrim::active_game()
+    }
+}
+
+/// Automatically configures the game's INI for Borderless/Windowed mode and safe DXVK memory footprint.
 pub fn tune_display_and_vram(game_root: &Path, plugins_txt: &Path) -> Result<String, String> {
-    let is_oblivion = crate::real_skyrim::detect_game_kind_from_data_dir(&game_root.join("Data"))
-        == crate::real_skyrim::GameKind::Oblivion
-        || plugins_txt.to_string_lossy().to_lowercase().contains("oblivion");
+    let game = detect_game_for_tuning(game_root, plugins_txt);
+
+    let dxvk_conf = game_root.join("dxvk.conf");
+    let dxvk_content = format!(
+        "# DXVK Memory & Synchronization Guard for {}\n\
+dxvk.maxChunkSize = 64\n\
+dxvk.memoryLimit = 3500\n\
+dxvk.tearFree = False\n\
+dxgi.syncInterval = 1\n\
+dxgi.nvapiHack = False\n",
+        game.display_name()
+    );
+    let _ = fs::write(&dxvk_conf, dxvk_content);
+
+    let Some(rel_ini) = prefs_ini_relpath_for_game(game) else {
+        return Ok(format!(
+            "Installed dxvk.conf 3500MB VRAM guard for {} in {}.",
+            game.display_name(),
+            game_root.display()
+        ));
+    };
 
     let mut doc_dir = plugins_txt.parent();
     while let Some(p) = doc_dir {
         if p.file_name().map(|n| n == "steamuser").unwrap_or(false) {
-            if is_oblivion {
-                let ini_cand = p.join("Documents/My Games/Oblivion/Oblivion.ini");
-                if ini_cand.exists() {
-                    let raw = fs::read_to_string(&ini_cand).map_err(|e| e.to_string())?;
-                    let mut updated = raw
-                        .replace("bFull Screen=1", "bFull Screen=0")
-                        .replace("bInvalidateOlderFiles=0", "bInvalidateOlderFiles=1");
+            let ini_cand = p.join(rel_ini);
+            if ini_cand.exists() {
+                let raw = fs::read_to_string(&ini_cand).map_err(|e| e.to_string())?;
+                let mut updated = raw
+                    .replace("bFull Screen=1", "bFull Screen=0")
+                    .replace("bBorderless=0", "bBorderless=1")
+                    .replace("uLargeRefLODGridSize=9", "uLargeRefLODGridSize=5")
+                    .replace("uLargeRefLODGridSize=11", "uLargeRefLODGridSize=5");
+                if game == crate::real_skyrim::GameKind::Oblivion {
+                    updated = updated.replace("bInvalidateOlderFiles=0", "bInvalidateOlderFiles=1");
                     if !updated.contains("bInvalidateOlderFiles=1") {
                         updated = updated.replace("[Archive]", "[Archive]\nbInvalidateOlderFiles=1");
                     }
-                    fs::write(&ini_cand, updated).map_err(|e| e.to_string())?;
-
-                    let dxvk_conf = game_root.join("dxvk.conf");
-                    let dxvk_content = "\
-# DXVK Memory & Synchronization Guard for TES IV: Oblivion
-dxvk.maxChunkSize = 64
-dxvk.memoryLimit = 3500
-dxvk.tearFree = False
-dxgi.syncInterval = 1
-dxgi.nvapiHack = False
-";
-                    let _ = fs::write(dxvk_conf, dxvk_content);
-                    return Ok("Configured Oblivion.ini (bFull Screen=0, bInvalidateOlderFiles=1) and installed dxvk.conf 3500MB VRAM guard.".to_string());
+                } else if !updated.contains("bBorderless=1") {
+                    updated = updated.replace("[Display]", "[Display]\nbBorderless=1\nbFull Screen=0");
                 }
-            } else {
-                let prefs_cand = p.join("Documents/My Games/Skyrim Special Edition/SkyrimPrefs.ini");
-                if prefs_cand.exists() {
-                    let raw = fs::read_to_string(&prefs_cand).map_err(|e| e.to_string())?;
-                    let mut updated = raw
-                        .replace("bFull Screen=1", "bFull Screen=0")
-                        .replace("bBorderless=0", "bBorderless=1")
-                        .replace("uLargeRefLODGridSize=9", "uLargeRefLODGridSize=5")
-                        .replace("uLargeRefLODGridSize=11", "uLargeRefLODGridSize=5");
-                    if !updated.contains("bBorderless=1") {
-                        updated = updated.replace("[Display]", "[Display]\nbBorderless=1\nbFull Screen=0");
-                    }
-                    fs::write(&prefs_cand, updated).map_err(|e| e.to_string())?;
-
-                    // Also write dxvk.conf in game root
-                    let dxvk_conf = game_root.join("dxvk.conf");
-                    let dxvk_content = "\
-# DXVK Memory & Synchronization Guard for Skyrim Special Edition
-dxvk.maxChunkSize = 64
-dxvk.memoryLimit = 3500
-dxvk.tearFree = False
-dxgi.syncInterval = 1
-dxgi.nvapiHack = False
-";
-                    let _ = fs::write(dxvk_conf, dxvk_content);
-                    return Ok("Configured Borderless Window mode (bFull Screen=0, bBorderless=1), set safe LOD grid size to 5, and installed dxvk.conf 3500MB VRAM guard.".to_string());
-                }
+                fs::write(&ini_cand, updated).map_err(|e| e.to_string())?;
+                return Ok(format!(
+                    "Configured {} (Borderless/Windowed) and installed dxvk.conf 3500MB VRAM guard for {}.",
+                    rel_ini,
+                    game.display_name()
+                ));
             }
         }
         doc_dir = p.parent();
     }
-    Err(if is_oblivion {
-        "Could not locate Oblivion.ini in Proton Documents prefix.".to_string()
-    } else {
-        "Could not locate SkyrimPrefs.ini in Proton Documents prefix.".to_string()
-    })
+    Ok(format!(
+        "Installed dxvk.conf 3500MB VRAM guard for {} (launch the game once if {} hasn't been created yet).",
+        game.display_name(),
+        rel_ini
+    ))
 }
 
 /// Checks whether Borderless/Windowed mode and DXVK memory limit are already applied.
 pub fn is_display_tuning_applied(game_root: &Path, plugins_txt: &Path) -> bool {
     let dxvk_conf = game_root.join("dxvk.conf");
     let has_dxvk = dxvk_conf.exists() && fs::read_to_string(&dxvk_conf).map(|t| t.contains("dxvk.memoryLimit")).unwrap_or(false);
-    let is_oblivion = crate::real_skyrim::detect_game_kind_from_data_dir(&game_root.join("Data"))
-        == crate::real_skyrim::GameKind::Oblivion
-        || plugins_txt.to_string_lossy().to_lowercase().contains("oblivion");
+    let game = detect_game_for_tuning(game_root, plugins_txt);
+    let Some(rel_ini) = prefs_ini_relpath_for_game(game) else {
+        return has_dxvk;
+    };
 
     let mut has_ini_tuning = false;
     let mut doc_dir = plugins_txt.parent();
     while let Some(p) = doc_dir {
         if p.file_name().map(|n| n == "steamuser").unwrap_or(false) {
-            if is_oblivion {
-                let ini_cand = p.join("Documents/My Games/Oblivion/Oblivion.ini");
-                if ini_cand.exists() {
-                    has_ini_tuning = fs::read_to_string(&ini_cand)
-                        .map(|t| t.contains("bFull Screen=0") && t.contains("bInvalidateOlderFiles=1"))
-                        .unwrap_or(false);
-                    break;
-                }
-            } else {
-                let prefs_cand = p.join("Documents/My Games/Skyrim Special Edition/SkyrimPrefs.ini");
-                if prefs_cand.exists() {
-                    has_ini_tuning = fs::read_to_string(&prefs_cand).map(|t| t.contains("bBorderless=1")).unwrap_or(false);
-                    break;
-                }
+            let ini_cand = p.join(rel_ini);
+            if ini_cand.exists() {
+                has_ini_tuning = fs::read_to_string(&ini_cand)
+                    .map(|t| {
+                        if game == crate::real_skyrim::GameKind::Oblivion {
+                            t.contains("bFull Screen=0") && t.contains("bInvalidateOlderFiles=1")
+                        } else {
+                            t.contains("bBorderless=1") || t.contains("bFull Screen=0")
+                        }
+                    })
+                    .unwrap_or(false);
+                break;
             }
         }
         doc_dir = p.parent();
