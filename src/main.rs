@@ -292,7 +292,7 @@ fn main() -> std::io::Result<()> {
         "status" => {
             let payload = build_full_payload(&workspace_dir)?;
             println!("================================================================================");
-            println!(" LODESTONE v0.1.0 — Mod Organizer, Binary Record Debugger & VFS Engine");
+            println!(" LODESTONE v0.2.0 — Mod Organizer, Binary Record Debugger & VFS Engine");
             println!("================================================================================");
             println!("Game Profile : {} ({})", payload.state.game_name, payload.state.game_version);
             println!("VFS Strategy : {}", payload.state.vfs_backend);

@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$SCRIPT_DIR"
 RELEASE_BIN="$ROOT_DIR/target/release/lodestone"
 DIST_DIR="$ROOT_DIR/dist"
-VERSION="0.1.0"
+VERSION="0.2.0"
 
 rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR"
@@ -38,7 +38,7 @@ cat > "$ICON_SVG" << 'EOF'
 </svg>
 EOF
 
-# 3. Build Portable Tarball Bundle (`lodestone-0.1.0-linux-x86_64.tar.gz`)
+# 3. Build Portable Tarball Bundle (`lodestone-0.2.0-linux-x86_64.tar.gz`)
 TAR_STAGE="$DIST_DIR/lodestone-$VERSION-linux-x86_64"
 mkdir -p "$TAR_STAGE"
 cp "$STRIPPED_BIN" "$TAR_STAGE/lodestone"
@@ -66,7 +66,7 @@ EOF
 chmod 0755 "$TAR_STAGE/uninstall.sh"
 
 cat > "$TAR_STAGE/README.md" << 'EOF'
-# Lodestone (v0.1.0 for Linux x86_64)
+# Lodestone (v0.2.0 for Linux x86_64)
 
 Sovereign Gaming Mod Organizer, Load-Order Solver, Subrecord Merger, Crash Debugger & Nexus Archive Verifier for **The Elder Scrolls V: Skyrim Special Edition** on Linux / Steam Proton.
 
@@ -95,13 +95,13 @@ EOF
 
 /usr/bin/tar -C "$DIST_DIR" -czf "$DIST_DIR/lodestone-$VERSION-linux-x86_64.tar.gz" "lodestone-$VERSION-linux-x86_64"
 
-# 4. Build Single-File Self-Extracting Portable `.run` App (`Lodestone-0.1.0-x86_64.run`)
+# 4. Build Single-File Self-Extracting Portable `.run` App (`Lodestone-0.2.0-x86_64.run`)
 RUN_FILE="$DIST_DIR/Lodestone-$VERSION-x86_64.run"
 cat > "$RUN_FILE" << 'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "================================================================================"
-echo " Lodestone v0.1.0 — Portable Linux App & Desktop Installer"
+echo " Lodestone v0.2.0 — Portable Linux App & Desktop Installer"
 echo "================================================================================"
 TMP_EXTRACT="$(mktemp -d /tmp/lodestone_lodestone_run.XXXXXX)"
 trap 'rm -rf "$TMP_EXTRACT"' EXIT
@@ -109,7 +109,7 @@ trap 'rm -rf "$TMP_EXTRACT"' EXIT
 ARCHIVE_LINE="$(awk '/^__LODESTONE_PAYLOAD_BELOW__/ {print NR + 1; exit 0; }' "$0")"
 tail -n +"$ARCHIVE_LINE" "$0" | tar -xz -C "$TMP_EXTRACT"
 
-BIN="$TMP_EXTRACT/lodestone-0.1.0-linux-x86_64/lodestone"
+BIN="$TMP_EXTRACT/lodestone-0.2.0-linux-x86_64/lodestone"
 chmod 0755 "$BIN"
 
 # Always install/update user desktop launcher & ~/.local/bin/lodestone
@@ -129,7 +129,7 @@ EOF
 cat "$DIST_DIR/lodestone-$VERSION-linux-x86_64.tar.gz" >> "$RUN_FILE"
 chmod 0755 "$RUN_FILE"
 
-# 5. Build Native Debian/Ubuntu/Mint/Pop!_OS `.deb` Package (`lodestone_0.1.0_amd64.deb`)
+# 5. Build Native Debian/Ubuntu/Mint/Pop!_OS `.deb` Package (`lodestone_0.2.0_amd64.deb`)
 DEB_STAGE="/tmp/lodestone_deb_stage"
 rm -rf "$DEB_STAGE"
 mkdir -p "$DEB_STAGE/DEBIAN"
@@ -160,7 +160,7 @@ EOF
 
 cat > "$DEB_STAGE/DEBIAN/control" << 'EOF'
 Package: lodestone
-Version: 0.1.0
+Version: 0.2.0
 Section: games
 Priority: optional
 Architecture: amd64
@@ -175,7 +175,7 @@ EOF
 
 /usr/bin/dpkg-deb --root-owner-group --build "$DEB_STAGE" "$DIST_DIR/lodestone_${VERSION}_amd64.deb"
 
-# 6. Build Dedicated SteamOS Non-Commercial Bundle (`Lodestone-SteamOS-NonCommercial-0.1.0.tar.gz`)
+# 6. Build Dedicated SteamOS Non-Commercial Bundle (`Lodestone-SteamOS-NonCommercial-0.2.0.tar.gz`)
 STEAMOS_STAGE="$DIST_DIR/Lodestone-SteamOS-NonCommercial-$VERSION"
 mkdir -p "$STEAMOS_STAGE"
 cp "$STRIPPED_BIN" "$STEAMOS_STAGE/lodestone"
@@ -264,8 +264,8 @@ Sovereign Gaming Mod Organizer, Load-Order Solver, Subrecord Merger & Nexus Arch
 1. Switch your Steam Deck to **Desktop Mode** (Steam button -> Power -> Switch to Desktop).
 2. Extract this archive anywhere (e.g. `Downloads` or `Documents`):
    ```bash
-   tar -xzf Lodestone-SteamOS-NonCommercial-0.1.0.tar.gz
-   cd Lodestone-SteamOS-NonCommercial-0.1.0
+   tar -xzf Lodestone-SteamOS-NonCommercial-0.2.0.tar.gz
+   cd Lodestone-SteamOS-NonCommercial-0.2.0
    ```
 3. Run the installer:
    ```bash

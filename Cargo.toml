@@ -1,6 +1,6 @@
 [package]
 name = "lodestone"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Lodestone — Next-Gen Creation Engine Mod Organizer, Binary ESP/ESM Record Debugger, DAG Load-Order Solver & VFS Engine"
 
